@@ -3,10 +3,8 @@ name: Build APK (debug)
 # Gera o APK de depuração na nuvem do GitHub (grátis), sem precisar
 # instalar nada no computador e sem depender do build local.
 # Como usar:
-#   1. Crie um repositório no GitHub e suba o conteúdo da pasta
-#      configurador-app/ (pela interface web, arrastando os arquivos).
-#   2. Aba Actions → "Build APK (debug)" → Run workflow.
-#   3. Ao terminar, baixe o artefato "Configurador-MT-debug" (o APK)
+#   1. O push na main (ou o disparo manual) inicia o build.
+#   2. Ao terminar, baixe o artefato "Configurador-MT-debug" (o APK)
 #      e instale no celular (permitir "instalar apps desconhecidos").
 # O build usa JDK 21 + Android SDK com compileSdk 36 (definido em
 # android/variables.gradle). Não assina release nem publica em loja.
@@ -19,6 +17,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /home/runner/android-sdk
+      ANDROID_SDK_ROOT: /home/runner/android-sdk
     steps:
       - uses: actions/checkout@v4
 
@@ -35,11 +36,13 @@ jobs:
           java-version: '21'
 
       - name: Instalar Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Instalar plataforma e build-tools
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          mkdir -p $ANDROID_HOME/cmdline-tools
+          curl -sS -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdtools.zip -d $ANDROID_HOME/cmdline-tools
+          mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
       - name: Instalar dependências e sincronizar
         run: |
