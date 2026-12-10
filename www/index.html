@@ -4007,7 +4007,9 @@ function semiChipHTML(){
 
 /* ================= v6: leitura do unifilar com IA (Gemini — Google AI Studio) =================
    A v5 não lia a imagem dentro do arquivo: a leitura era feita no chat e o JSON
-   importado. A v6 chama a API REST do Gemini (modelo gemini-2.5-flash, plano
+   importado. A v6 chama a API REST do Gemini (modelo gemini-3.5-flash-lite,
+   configurável no painel — o Google aposenta modelos com frequência, e o
+   modelo antigo (gemini-2.5-flash) já não está disponível para contas novas), plano
    gratuito) com uma chave que o usuário cria no Google AI Studio e salva neste
    aparelho (localStorage, numa chave separada do rascunho — nunca vai para o
    arquivo nem para o rascunho). O Gemini devolve a prescrição no mesmo esquema
@@ -4015,8 +4017,11 @@ function semiChipHTML(){
    aplicado sozinho — o usuário continua clicando em "Aplicar à prescrição".
    A imagem anexada é enviada aos servidores do Google para a leitura. */
 const GEMINI_KEY_STORAGE = 'carmehil.configurador.geminiKey';
-const GEMINI_MODELO = 'gemini-2.5-flash';
-const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODELO + ':generateContent';
+const GEMINI_MODELO_STORAGE = 'carmehil.configurador.geminiModel';
+const GEMINI_MODELO_PADRAO = 'gemini-3.5-flash-lite';
+function geminiModeloGet(){ try{ return (localStorage.getItem(GEMINI_MODELO_STORAGE) || '').trim() || GEMINI_MODELO_PADRAO; }catch(e){ return GEMINI_MODELO_PADRAO; } }
+function geminiModeloSet(m){ try{ localStorage.setItem(GEMINI_MODELO_STORAGE, String(m || '').trim()); }catch(e){} }
+function geminiUrl(){ return 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(geminiModeloGet()) + ':generateContent'; }
 function geminiKeyGet(){ try{ return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); }catch(e){ return ''; } }
 function geminiKeyTem(){ return geminiKeyGet() !== ''; }
 function geminiKeySet(k){ try{ localStorage.setItem(GEMINI_KEY_STORAGE, String(k || '').trim()); }catch(e){} }
@@ -4083,7 +4088,7 @@ async function semiGeminiLer(base64, mimeType, nome){
   try{
     let res;
     try{
-      res = await fetch(GEMINI_URL + '?key=' + encodeURIComponent(chave), {
+      res = await fetch(geminiUrl() + '?key=' + encodeURIComponent(chave), {
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body: JSON.stringify({contents:[{parts:[{text:GEMINI_PROMPT}, {inlineData:{mimeType:mimeType, data:base64}}]}], generationConfig:{responseMimeType:'application/json', temperature:0.2}})
@@ -4096,6 +4101,7 @@ async function semiGeminiLer(base64, mimeType, nome){
       try{ const eb = await res.json(); detalhe = (eb && eb.error && eb.error.message) ? String(eb.error.message) : ''; }catch(e){}
       if(res.status === 400) semiGeminiErro = 'Chave inválida (HTTP 400). Confira a chave salva — ela começa com "AIza" — ou crie outra no Google AI Studio.' + (detalhe ? ' Detalhe: ' + detalhe : '');
       else if(res.status === 403) semiGeminiErro = 'Chave sem permissão para a API do Gemini (HTTP 403). Ative a Gemini API no projeto do Google AI Studio.' + (detalhe ? ' Detalhe: ' + detalhe : '');
+      else if(res.status === 404) semiGeminiErro = 'Modelo do Gemini não disponível (HTTP 404). O Google aposentou esse modelo — troque o modelo no campo "Modelo" (ex.: gemini-3.5-flash-lite) e tente de novo.' + (detalhe ? ' Detalhe: ' + detalhe : '');
       else if(res.status === 429) semiGeminiErro = 'Limite do plano gratuito do Gemini atingido (HTTP 429). Aguarde um pouco e tente de novo, ou importe a prescrição em JSON.';
       else semiGeminiErro = 'O Gemini respondeu com erro HTTP ' + res.status + '.' + (detalhe ? ' Detalhe: ' + detalhe : '');
       return false;
@@ -4231,6 +4237,8 @@ function renderSemi(){
         <p class="semi-sec-t">Ler unifilar com IA (Gemini — gratuito)</p>
         <p class="semi-note">O Gemini lê o unifilar anexado e pré-preenche premissas, colunas e acessórios — tudo continua editável, e nada é aplicado sozinho. A imagem é enviada aos servidores do Google para a leitura. É preciso uma chave gratuita do Google AI Studio, salva só neste aparelho.</p>
         <label class="semi-field">Chave da API Gemini<input type="password" id="semiGeminiKey" value="${escAttr(geminiKeyGet())}" placeholder="Cole a chave gratuita aqui" autocomplete="off" spellcheck="false"></label>
+        <label class="semi-field">Modelo<input type="text" id="semiGeminiModelo" value="${escAttr(geminiModeloGet())}" placeholder="gemini-3.5-flash-lite" autocomplete="off" spellcheck="false"></label>
+        <p class="semi-note" style="margin-top:6px">Se o Google aposentar o modelo, troque aqui — não precisa de nova versão do aplicativo.</p>
         <p class="semi-note" style="margin-top:6px"><a href="https://aistudio.google.com" target="_blank" rel="noopener" style="color:var(--accent)">Criar chave gratuita no Google AI Studio ↗</a></p>
         <div class="semi-actions">
           <button type="button" class="btn-trocar" id="semiGeminiSalvar">Salvar chave</button>
@@ -4442,8 +4450,11 @@ function renderSemi(){
   if(gs) gs.addEventListener('click', () => {
     const v = gk ? gk.value.trim() : '';
     if(!v){ showToast('Cole a chave gratuita do Gemini antes de salvar.'); return; }
-    geminiKeySet(v); semiGeminiErro = ''; semiGeminiStatus = '';
-    showToast('Chave do Gemini salva neste aparelho.');
+    geminiKeySet(v);
+    const gm = host.querySelector('#semiGeminiModelo');
+    if(gm) geminiModeloSet(gm.value);
+    semiGeminiErro = ''; semiGeminiStatus = '';
+    showToast('Chave e modelo do Gemini salvos neste aparelho.');
     renderSemi();
   });
   const gr = host.querySelector('#semiGeminiRemover');
