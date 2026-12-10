@@ -1,0 +1,60 @@
+name: Build Desktop (Electron)
+
+# Gera os instaladores de desktop do Configurador MT (Electron) na nuvem
+# do GitHub (grátis): Windows (.exe), macOS (.dmg) e Linux (.AppImage),
+# sem precisar instalar nada no computador.
+# Como usar:
+#   1. Coloque este arquivo em .github/workflows/build-desktop.yml
+#      no repositório (mesma raiz do projeto configurador-app/).
+#   2. Aba Actions → "Build Desktop (Electron)" → Run workflow
+#      (ou aguarde o disparo automático a cada push na main).
+#   3. Ao terminar, baixe o artefato do seu sistema operacional:
+#      Configurador-MT-desktop-win / -mac / -linux.
+# Não assina os instaladores nem publica em loja: são builds de
+# depuração/uso interno, como o APK.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: Configurador-MT-desktop-win
+            build: --win
+            files: dist-desktop/*.exe
+          - os: macos-latest
+            artifact: Configurador-MT-desktop-mac
+            build: --mac
+            files: dist-desktop/*.dmg
+          - os: ubuntu-latest
+            artifact: Configurador-MT-desktop-linux
+            build: --linux
+            files: dist-desktop/*.AppImage
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar instalador
+        run: npx electron-builder ${{ matrix.build }} --publish never
+
+      - name: Publicar instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
