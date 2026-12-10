@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#12161B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Configurador de Quadros MT — Carmehil · v5</title>
+<title>Configurador de Quadros MT — Carmehil · v6</title>
 <style>
   :root{
     --bg:#12161B;
@@ -3652,7 +3652,10 @@ document.getElementById('modoTrocarBtn').addEventListener('click', trocarModo);
    (fica na sessão, nunca vai para o localStorage), a leitura é feita pelo Marf no
    chat — que devolve um JSON de prescrição — e o configurador importa, pré-preenche
    e deixa TUDO editável antes de aplicar. Semi-automático = agilizar, não travar:
-   nada aqui aplica sozinho; o usuário revisa, edita e só então aplica. */
+   nada aqui aplica sozinho; o usuário revisa, edita e só então aplica.
+   v6: a leitura com IA passa a existir dentro do arquivo, via API do Gemini
+   (chave gratuita do usuário, ver a seção v6 abaixo); o fluxo via chat/JSON
+   continua igual. */
 const SEMI_VERSAO_JSON = 'v5';
 const semiBlank = () => ({
   aberto:true,
@@ -3779,7 +3782,7 @@ const SEMI_JSON_FUNCOES = ROLES_BASE.map(r => r.id);
 function validarPrescricaoJSON(j){
   const erros = [];
   if(!j || typeof j !== 'object' || Array.isArray(j)) return ['O arquivo não é um objeto JSON válido de prescrição.'];
-  if(j.versao != null && String(j.versao).toLowerCase() !== 'v5' && String(j.versao) !== '5') erros.push('Versão do JSON (' + j.versao + ') diferente da esperada (v5).');
+  if(j.versao != null && !['v5', 'v6', '5', '6'].includes(String(j.versao).toLowerCase())) erros.push('Versão do JSON (' + j.versao + ') diferente da esperada (v5 ou v6).');
   const p = j.premissas || {};
   if(typeof p !== 'object' || Array.isArray(p)) erros.push('premissas deve ser um objeto.');
   const nomMap = {'7.2':'7,2', '12':'12', '17.5':'17,5', '24':'24,0'};
@@ -3993,13 +3996,143 @@ function semiAnexar(fileList){
     const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
     const isImg = /^image\//.test(f.type);
     if(!isPdf && !isImg){ showToast('Tipo de arquivo não aceito (' + (f.type || 'desconhecido') + '). Use imagem ou PDF.'); return; }
-    semiFiles.push({name:f.name, kind:isPdf ? 'pdf' : 'imagem', url:isImg ? URL.createObjectURL(f) : null});
+    semiFiles.push({name:f.name, kind:isPdf ? 'pdf' : 'imagem', url:isImg ? URL.createObjectURL(f) : null, file:f}); // v6: guarda o File para a leitura com o Gemini (só na sessão, nunca no localStorage)
   });
   renderSemi();
 }
 function semiChipHTML(){
   if(!semiFiles.length) return '';
   return `<p class="semi-chip" role="note">Unifilar anexado: ${semiFiles.map(f => escHtml(f.name)).join(', ')} (referência)</p>`;
+}
+
+/* ================= v6: leitura do unifilar com IA (Gemini — Google AI Studio) =================
+   A v5 não lia a imagem dentro do arquivo: a leitura era feita no chat e o JSON
+   importado. A v6 chama a API REST do Gemini (modelo gemini-2.5-flash, plano
+   gratuito) com uma chave que o usuário cria no Google AI Studio e salva neste
+   aparelho (localStorage, numa chave separada do rascunho — nunca vai para o
+   arquivo nem para o rascunho). O Gemini devolve a prescrição no mesmo esquema
+   v5/v6 e o configurador só PRÉ-PREENCHE o painel (tudo editável); nada é
+   aplicado sozinho — o usuário continua clicando em "Aplicar à prescrição".
+   A imagem anexada é enviada aos servidores do Google para a leitura. */
+const GEMINI_KEY_STORAGE = 'carmehil.configurador.geminiKey';
+const GEMINI_MODELO = 'gemini-2.5-flash';
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODELO + ':generateContent';
+function geminiKeyGet(){ try{ return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); }catch(e){ return ''; } }
+function geminiKeyTem(){ return geminiKeyGet() !== ''; }
+function geminiKeySet(k){ try{ localStorage.setItem(GEMINI_KEY_STORAGE, String(k || '').trim()); }catch(e){} }
+function geminiKeyRemover(){ try{ localStorage.removeItem(GEMINI_KEY_STORAGE); }catch(e){} }
+function geminiKeyMascarada(){ const k = geminiKeyGet(); return k ? k.slice(-4) : ''; }
+let semiGeminiStatus = ''; // sessão: mensagem de sucesso da última leitura
+let semiGeminiErro = '';   // sessão: mensagem de erro da última leitura
+let semiGeminiLendo = false; // sessão: leitura em andamento (desabilita o botão)
+/* Prompt enviado ao Gemini junto com o unifilar: pede SOMENTE o JSON da
+   prescrição, no esquema exato do prescricao-acopiara.json, sem inventar
+   valores — o que não estiver legível fica null/"a definir" e vira dúvida. */
+const GEMINI_PROMPT = `Você é um engenheiro eletricista lendo um diagrama unifilar de média tensão de um conjunto de painéis (cabine primária). Leia a imagem anexada e devolva SOMENTE um JSON válido, sem nenhum texto fora dele, no esquema abaixo.
+Regras:
+- A ordem das colunas é da esquerda para a direita, a partir da entrada dos cabos da concessionária.
+- "funcao" usa SOMENTE um destes valores: entrada, protecao, transicao, seccionadora, medicao, disjuncao, seccionadora-fusivel.
+- "tensao_operacao_kv" é a tensão da rede lida no desenho (ex.: 13,8). "tensao_nominal_kv" é a classe do catálogo que cobre essa tensão: 7.2, 12, 17.5 ou 24 — use a menor classe maior ou igual à tensão lida (13,8 vira 17.5).
+- NUNCA invente valores: o que não estiver legível fica null (números) ou "a definir" (textos de relação/precisão) e a dúvida vai para "duvidas" da coluna e para "observacoes".
+- "confianca" por coluna: "alta", "media" ou "baixa".
+- Relés: um por coluna de disjunção/proteção, com fornecedor/modelo quando legível; senão, strings vazias. "funcoes_ansi": lista de códigos ANSI como strings (ex.: ["50","51"]) quando legível, senão [].
+- TPs e TCs: relação e potência/precisão quando legíveis; senão "a definir". Se não houver TP/TC de proteção no desenho, use listas vazias.
+- "versao": "v6". "origem": identifique o desenho quando legível (ex.: número do documento e obra), senão "unifilar anexado".
+- "observacoes": dúvidas da leitura e dados a confirmar, em português, uma frase por dúvida.
+Esquema:
+{"versao":"v6","origem":"...","premissas":{"tensao_nominal_kv":17.5,"tensao_operacao_kv":13.8,"frequencia_hz":60,"ik_ka":16,"tk_s":1,"potencia_transformador_kva":null,"pontos_medicao":2,"lado_entrada":"esquerda","instalacao":"abrigada"},"colunas":[{"funcao":"entrada","tag":"CS1.1","descricao":"Conexão concessionária","confianca":"alta","duvidas":""}],"acessorios":{"reles":[{"fornecedor":"","modelo":"","referencia":"","funcoes_ansi":[],"coluna":2}],"tps":[{"fornecedor":"","modelo":"","potencia":"","relacao":""}],"tcs":[{"fornecedor":"","modelo":"","precisao":"","relacao":""}]},"observacoes":"..."}`;
+function semiExtrairJSONGemini(texto){
+  let t = String(texto || '').trim();
+  if(!t) throw new Error('Resposta vazia do Gemini.');
+  const cerca = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if(cerca) t = cerca[1].trim();
+  const ini = t.indexOf('{'), fim = t.lastIndexOf('}');
+  if(ini < 0 || fim <= ini) throw new Error('A resposta não contém um objeto JSON.');
+  return JSON.parse(t.slice(ini, fim + 1));
+}
+function semiArquivoParaBase64(file){
+  return new Promise((resolve, reject) => {
+    const rd = new FileReader();
+    rd.onload = () => { const s = String(rd.result || ''); const i = s.indexOf(','); resolve(i >= 0 ? s.slice(i + 1) : s); };
+    rd.onerror = () => reject(new Error('Não foi possível ler o arquivo anexado.'));
+    rd.readAsDataURL(file);
+  });
+}
+/* Avisos do que a leitura não conseguiu ler (para o status pós-leitura). */
+function semiGeminiAvisos(j){
+  const av = [];
+  const p = (j && j.premissas) || {};
+  if(p.tensao_nominal_kv == null) av.push('tensão nominal não lida');
+  if(p.tensao_operacao_kv == null) av.push('tensão de operação não lida');
+  if(p.ik_ka == null) av.push('Ik não lido');
+  if(p.potencia_transformador_kva == null) av.push('potência do transformador não lida');
+  const cols = Array.isArray(j && j.colunas) ? j.colunas : [];
+  const incertas = cols.filter(c => c && (String(c.confianca || '').toLowerCase() !== 'alta' || String(c.duvidas || '').trim() !== ''));
+  if(incertas.length) av.push(incertas.length + (incertas.length === 1 ? ' coluna com dúvida ou confiança menor' : ' colunas com dúvida ou confiança menor'));
+  const tcs = (j && j.acessorios && Array.isArray(j.acessorios.tcs)) ? j.acessorios.tcs : [];
+  if(tcs.some(t => t && (/a definir/i.test(String(t.relacao || '')) || /a definir/i.test(String(t.precisao || ''))))) av.push('TCs com relação/precisão a definir');
+  return av;
+}
+/* Núcleo testável: envia o base64 ao Gemini, extrai o JSON e pré-preenche o
+   painel (via semiImportar, que valida o esquema). Não aplica nada sozinho. */
+async function semiGeminiLer(base64, mimeType, nome){
+  const chave = geminiKeyGet();
+  if(!chave){ semiGeminiErro = 'Salve a chave gratuita do Gemini antes de ler (seção "Ler unifilar com IA", link para o Google AI Studio).'; semiGeminiStatus = ''; renderSemi(); return false; }
+  semiGeminiLendo = true; semiGeminiErro = ''; semiGeminiStatus = ''; renderSemi();
+  let ok = false;
+  try{
+    let res;
+    try{
+      res = await fetch(GEMINI_URL + '?key=' + encodeURIComponent(chave), {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({contents:[{parts:[{text:GEMINI_PROMPT}, {inlineData:{mimeType:mimeType, data:base64}}]}], generationConfig:{responseMimeType:'application/json', temperature:0.2}})
+      });
+    }catch(e){
+      semiGeminiErro = 'Falha de rede ao chamar o Gemini. Confira a conexão com a internet e tente de novo.'; return false;
+    }
+    if(!res.ok){
+      let detalhe = '';
+      try{ const eb = await res.json(); detalhe = (eb && eb.error && eb.error.message) ? String(eb.error.message) : ''; }catch(e){}
+      if(res.status === 400) semiGeminiErro = 'Chave inválida (HTTP 400). Confira a chave salva — ela começa com "AIza" — ou crie outra no Google AI Studio.' + (detalhe ? ' Detalhe: ' + detalhe : '');
+      else if(res.status === 403) semiGeminiErro = 'Chave sem permissão para a API do Gemini (HTTP 403). Ative a Gemini API no projeto do Google AI Studio.' + (detalhe ? ' Detalhe: ' + detalhe : '');
+      else if(res.status === 429) semiGeminiErro = 'Limite do plano gratuito do Gemini atingido (HTTP 429). Aguarde um pouco e tente de novo, ou importe a prescrição em JSON.';
+      else semiGeminiErro = 'O Gemini respondeu com erro HTTP ' + res.status + '.' + (detalhe ? ' Detalhe: ' + detalhe : '');
+      return false;
+    }
+    let data;
+    try{ data = await res.json(); }catch(e){ semiGeminiErro = 'A resposta do Gemini não veio em JSON. Tente de novo.'; return false; }
+    const partes = (data && data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)) ? data.candidates[0].content.parts : [];
+    const texto = partes.map(p => (p && typeof p.text === 'string') ? p.text : '').join('');
+    if(!texto.trim()){ semiGeminiErro = 'O Gemini não devolveu texto na resposta. Tente de novo com o mesmo unifilar.'; return false; }
+    let j;
+    try{ j = semiExtrairJSONGemini(texto); }
+    catch(e){
+      semiGeminiErro = 'A resposta do Gemini não veio em JSON válido. Prévia da resposta: "' + texto.slice(0, 200).replace(/\s+/g, ' ') + '"'; return false;
+    }
+    const avisos = semiGeminiAvisos(j);
+    if(!semiImportar(j)){
+      semiGeminiErro = 'A leitura do Gemini veio incompleta ou inválida: ' + (semiDraft().erroImport || 'não passou na validação.'); return false;
+    }
+    semiGeminiStatus = 'Leitura concluída — revise os campos antes de aplicar.' + (avisos.length ? ' Não lido ou incerto: ' + avisos.join('; ') + '.' : '');
+    showToast('Leitura do unifilar concluída — revise e edite antes de aplicar.');
+    ok = true; return true;
+  }finally{
+    semiGeminiLendo = false; renderSemi();
+  }
+}
+/* Entrada da interface: botão "Ler unifilar com IA". Valida chave e anexo,
+   converte o arquivo anexado para base64 e chama o núcleo. */
+async function semiGeminiLerArquivo(){
+  if(!geminiKeyTem()){ semiGeminiErro = 'Salve a chave gratuita do Gemini antes de ler (seção "Ler unifilar com IA", link para o Google AI Studio).'; semiGeminiStatus = ''; renderSemi(); showToast('Salve a chave do Gemini antes de ler o unifilar.'); return false; }
+  if(!semiFiles.length){ semiGeminiErro = 'Anexe o unifilar (imagem ou PDF) antes de ler.'; semiGeminiStatus = ''; renderSemi(); showToast('Anexe o unifilar antes de ler.'); return false; }
+  const f = semiFiles[0];
+  if(!f || !f.file){ semiGeminiErro = 'Não foi possível acessar o arquivo anexado. Anexe o unifilar novamente.'; semiGeminiStatus = ''; renderSemi(); return false; }
+  const mime = f.file.type || (f.kind === 'pdf' ? 'application/pdf' : 'image/png');
+  let base64;
+  try{ base64 = await semiArquivoParaBase64(f.file); }
+  catch(e){ semiGeminiErro = 'Não foi possível ler o arquivo anexado.'; semiGeminiStatus = ''; renderSemi(); return false; }
+  return semiGeminiLer(base64, mime, f.name);
 }
 
 /* ---------- renderização do painel semi-automático ---------- */
@@ -4083,7 +4216,7 @@ function renderSemi(){
       <span class="semi-hint">Agiliza a prescrição — tudo aqui é editável antes de aplicar.</span>
     </div>
     ${d.aberto ? `<div class="semi-body">
-      <p class="auto-p">Anexe o unifilar como referência, use um modelo ou importe a prescrição lida pelo Marf no chat (JSON), edite premissas, colunas e acessórios e aplique. Nada é aplicado sozinho: depois de aplicar, as premissas e a composição continuam editáveis nas etapas normais. O arquivo não lê a imagem com IA — essa leitura acontece no chat, sem custo e sem chave de API.</p>
+      <p class="auto-p">Anexe o unifilar como referência, leia com IA (Gemini, gratuito), use um modelo ou importe a prescrição em JSON, edite premissas, colunas e acessórios e aplique. Nada é aplicado sozinho: depois de aplicar, as premissas e a composição continuam editáveis nas etapas normais. Sem chave do Gemini, a leitura continua no chat — importe o JSON aqui.</p>
 
       <div class="semi-sec">
         <p class="semi-sec-t">Unifilar (referência)</p>
@@ -4092,6 +4225,26 @@ function renderSemi(){
           <input type="file" id="semiFile" accept="image/*,application/pdf" style="display:none">
         </label>
         ${semiFiles.length ? `<div class="auto-thumbs" style="margin-top:10px">${thumbs}</div><p class="semi-note" style="margin-top:8px">Anexado: ${nomes}</p>` : ''}
+      </div>
+
+      <div class="semi-sec">
+        <p class="semi-sec-t">Ler unifilar com IA (Gemini — gratuito)</p>
+        <p class="semi-note">O Gemini lê o unifilar anexado e pré-preenche premissas, colunas e acessórios — tudo continua editável, e nada é aplicado sozinho. A imagem é enviada aos servidores do Google para a leitura. É preciso uma chave gratuita do Google AI Studio, salva só neste aparelho.</p>
+        <label class="semi-field">Chave da API Gemini<input type="password" id="semiGeminiKey" value="${escAttr(geminiKeyGet())}" placeholder="Cole a chave gratuita aqui" autocomplete="off" spellcheck="false"></label>
+        <p class="semi-note" style="margin-top:6px"><a href="https://aistudio.google.com" target="_blank" rel="noopener" style="color:var(--accent)">Criar chave gratuita no Google AI Studio ↗</a></p>
+        <div class="semi-actions">
+          <button type="button" class="btn-trocar" id="semiGeminiSalvar">Salvar chave</button>
+          ${geminiKeyTem() ? '<button type="button" class="btn-trocar" id="semiGeminiRemover">Remover chave</button>' : ''}
+          <span class="semi-note">${geminiKeyTem() ? 'Chave salva ✓ (termina em …' + escHtml(geminiKeyMascarada()) + ')' : 'Nenhuma chave salva.'}</span>
+        </div>
+        <p class="semi-note">A chave fica guardada só neste aparelho (neste navegador/app) e nunca é enviada para outro lugar além da API do Google quando você clicar em “Ler unifilar com IA”.</p>
+        <div class="semi-actions">
+          <button type="button" class="btn-trocar primary" id="semiGeminiLer" ${semiFiles.length && !semiGeminiLendo ? '' : 'disabled'}>Ler unifilar com IA</button>
+          ${!semiFiles.length ? '<span class="semi-note">Anexe o unifilar acima para habilitar a leitura.</span>' : ''}
+        </div>
+        ${semiGeminiLendo ? '<p class="semi-note" role="status">Lendo o unifilar com o Gemini…</p>' : ''}
+        ${semiGeminiStatus ? `<p class="semi-ok" role="status">${escHtml(semiGeminiStatus)}</p>` : ''}
+        ${semiGeminiErro ? `<p class="semi-err" role="alert">⚠ ${escHtml(semiGeminiErro)}</p>` : ''}
       </div>
 
       <div class="semi-sec">
@@ -4136,9 +4289,9 @@ function renderSemi(){
       </div>
 
       <div class="semi-sec">
-        <p class="semi-sec-t">Importar prescrição JSON (lida pelo Marf no chat)</p>
+        <p class="semi-sec-t">Importar prescrição JSON (lida no chat ou pelo Gemini)</p>
         <label class="auto-drop" id="semiImportDrop" style="padding:16px">
-          <b>Escolher arquivo .json</b><span>ou arraste o arquivo aqui</span><small>Esquema v5: premissas, colunas, acessórios (reles/tps/tcs) e observacoes. Importar só pré-preenche — não aplica direto.</small>
+          <b>Escolher arquivo .json</b><span>ou arraste o arquivo aqui</span><small>Esquema v5/v6: premissas, colunas, acessórios (reles/tps/tcs) e observacoes. Importar só pré-preenche — não aplica direto.</small>
           <input type="file" id="semiImportFile" accept="application/json,.json" style="display:none">
         </label>
         ${d.erroImport ? `<p class="semi-err" role="alert">⚠ ${escHtml(d.erroImport)}</p>` : ''}
@@ -4284,6 +4437,19 @@ function renderSemi(){
       rd.readAsText(f);
     });
   }
+  const gk = host.querySelector('#semiGeminiKey');
+  const gs = host.querySelector('#semiGeminiSalvar');
+  if(gs) gs.addEventListener('click', () => {
+    const v = gk ? gk.value.trim() : '';
+    if(!v){ showToast('Cole a chave gratuita do Gemini antes de salvar.'); return; }
+    geminiKeySet(v); semiGeminiErro = ''; semiGeminiStatus = '';
+    showToast('Chave do Gemini salva neste aparelho.');
+    renderSemi();
+  });
+  const gr = host.querySelector('#semiGeminiRemover');
+  if(gr) gr.addEventListener('click', () => { geminiKeyRemover(); semiGeminiErro = ''; semiGeminiStatus = ''; showToast('Chave do Gemini removida.'); renderSemi(); });
+  const gl = host.querySelector('#semiGeminiLer');
+  if(gl) gl.addEventListener('click', () => semiGeminiLerArquivo());
   const obs = host.querySelector('#semiObs');
   if(obs) obs.addEventListener('input', () => { d.observacoes = obs.value; saveState(); });
   const ap = host.querySelector('#semiAplicar');
@@ -4436,7 +4602,7 @@ function resumoComercialHTML(record){
   return `<div class="doc-wrap">
     <div class="doc-topbar">
       <div class="doc-brand"><b>Carmehil</b> <i>·</i> Configurador de Quadros MT — Resumo Comercial</div>
-      <span class="doc-tag">v5 · gerado da prescrição</span>
+      <span class="doc-tag">v6 · gerado da prescrição</span>
     </div>
     <div class="doc-grid">
       <div class="doc-col">
@@ -4640,7 +4806,7 @@ function bomHTML(record){
   return `<div class="doc-wrap">
     <div class="doc-topbar">
       <div class="doc-brand"><b>Carmehil</b> <i>·</i> Configurador de Quadros MT — Lista de Materiais · Orçamentos</div>
-      <span class="doc-tag">v5 · gerado da prescrição</span>
+      <span class="doc-tag">v6 · gerado da prescrição</span>
     </div>
     <div class="doc-grid">
       <div class="doc-col">
@@ -4777,7 +4943,7 @@ async function loadCatalogo(){
 /* --- Ponte do app (só www/index.html; a v3 original não tem este bloco) --- */
 (function(){
   try{
-    if(!window.Capacitor && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:')){
+    if(!window.Capacitor && typeof navigator !== 'undefined' && 'serviceWorker' in navigator){
       navigator.serviceWorker.register('sw.js').catch(function(){});
     }
     var Cap = window.Capacitor;
