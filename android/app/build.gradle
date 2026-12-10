@@ -30,6 +30,16 @@ android {
     }
 }
 
+ // Trava o androidx.core na 1.16.0 (compatível com compileSdk 36):
+// versões mais novas (1.19.x) exigem compilar com a API 37, que o
+// Google ainda não publicou no repositório do SDK.
+configurations.all {
+    resolutionStrategy {
+        force 'androidx.core:core:1.16.0'
+        force 'androidx.core:core-ktx:1.16.0'
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
