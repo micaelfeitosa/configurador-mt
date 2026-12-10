@@ -1,12 +1,17 @@
 {
   "name": "configurador-app",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Configurador de Quadros MT — Carmehil (desktop)",
+  "main": "electron/main.js",
   "scripts": {
     "sync": "cap sync android",
     "open:android": "cap open android",
-    "assets": "@capacitor/assets generate --android"
+    "assets": "@capacitor/assets generate --android",
+    "electron:start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +26,34 @@
     "@capacitor/status-bar": "^9.0.2"
   },
   "devDependencies": {
-    "@capacitor/assets": "^4.0.0"
+    "@capacitor/assets": "^4.0.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.carmehil.configurador",
+    "productName": "Configurador MT",
+    "directories": {
+      "output": "dist-desktop"
+    },
+    "files": [
+      "www/**/*",
+      "electron/**/*",
+      "assets/icons/**/*",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icons/icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icons/icon.icns"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "assets/icons/icon.png"
+    }
   }
 }

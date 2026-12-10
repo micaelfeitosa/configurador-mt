@@ -4777,7 +4777,7 @@ async function loadCatalogo(){
 /* --- Ponte do app (só www/index.html; a v3 original não tem este bloco) --- */
 (function(){
   try{
-    if(!window.Capacitor && typeof navigator !== 'undefined' && 'serviceWorker' in navigator){
+    if(!window.Capacitor && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:')){
       navigator.serviceWorker.register('sw.js').catch(function(){});
     }
     var Cap = window.Capacitor;
