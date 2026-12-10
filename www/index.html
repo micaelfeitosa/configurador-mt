@@ -4019,6 +4019,7 @@ function semiChipHTML(){
 const GEMINI_KEY_STORAGE = 'carmehil.configurador.geminiKey';
 const GEMINI_MODELO_STORAGE = 'carmehil.configurador.geminiModel';
 const GEMINI_MODELO_PADRAO = 'gemini-3.5-flash-lite';
+let GEMINI_ATIVO = false; // leitura por IA temporariamente desabilitada (2026-12-10): o primeiro teste real errou demais; reativar quando o prompt estiver endurecido (v7). O código da leitura fica intacto, só a seção some do painel e o botão não chama a API.
 function geminiModeloGet(){ try{ return (localStorage.getItem(GEMINI_MODELO_STORAGE) || '').trim() || GEMINI_MODELO_PADRAO; }catch(e){ return GEMINI_MODELO_PADRAO; } }
 function geminiModeloSet(m){ try{ localStorage.setItem(GEMINI_MODELO_STORAGE, String(m || '').trim()); }catch(e){} }
 function geminiUrl(){ return 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(geminiModeloGet()) + ':generateContent'; }
@@ -4130,6 +4131,7 @@ async function semiGeminiLer(base64, mimeType, nome){
 /* Entrada da interface: botão "Ler unifilar com IA". Valida chave e anexo,
    converte o arquivo anexado para base64 e chama o núcleo. */
 async function semiGeminiLerArquivo(){
+  if(!GEMINI_ATIVO){ semiGeminiErro = 'Leitura por IA temporariamente desabilitada.'; semiGeminiStatus = ''; renderSemi(); showToast('Leitura por IA temporariamente desabilitada.'); return false; }
   if(!geminiKeyTem()){ semiGeminiErro = 'Salve a chave gratuita do Gemini antes de ler (seção "Ler unifilar com IA", link para o Google AI Studio).'; semiGeminiStatus = ''; renderSemi(); showToast('Salve a chave do Gemini antes de ler o unifilar.'); return false; }
   if(!semiFiles.length){ semiGeminiErro = 'Anexe o unifilar (imagem ou PDF) antes de ler.'; semiGeminiStatus = ''; renderSemi(); showToast('Anexe o unifilar antes de ler.'); return false; }
   const f = semiFiles[0];
@@ -4139,6 +4141,29 @@ async function semiGeminiLerArquivo(){
   try{ base64 = await semiArquivoParaBase64(f.file); }
   catch(e){ semiGeminiErro = 'Não foi possível ler o arquivo anexado.'; semiGeminiStatus = ''; renderSemi(); return false; }
   return semiGeminiLer(base64, mime, f.name);
+}
+
+/* Seção da leitura por IA (v6): extraída para poder desabilitar a seção sem
+   tocar no resto do painel — ver GEMINI_ATIVO. */
+function semiGeminiSecaoHTML(){
+  return `<p class="semi-note">O Gemini lê o unifilar anexado e pré-preenche premissas, colunas e acessórios — tudo continua editável, e nada é aplicado sozinho. A imagem é enviada aos servidores do Google para a leitura. É preciso uma chave gratuita do Google AI Studio, salva só neste aparelho.</p>
+        <label class="semi-field">Chave da API Gemini<input type="password" id="semiGeminiKey" value="${escAttr(geminiKeyGet())}" placeholder="Cole a chave gratuita aqui" autocomplete="off" spellcheck="false"></label>
+        <label class="semi-field">Modelo<input type="text" id="semiGeminiModelo" value="${escAttr(geminiModeloGet())}" placeholder="gemini-3.5-flash-lite" autocomplete="off" spellcheck="false"></label>
+        <p class="semi-note" style="margin-top:6px">Se o Google aposentar o modelo, troque aqui — não precisa de nova versão do aplicativo.</p>
+        <p class="semi-note" style="margin-top:6px"><a href="https://aistudio.google.com" target="_blank" rel="noopener" style="color:var(--accent)">Criar chave gratuita no Google AI Studio ↗</a></p>
+        <div class="semi-actions">
+          <button type="button" class="btn-trocar" id="semiGeminiSalvar">Salvar chave</button>
+          ${geminiKeyTem() ? '<button type="button" class="btn-trocar" id="semiGeminiRemover">Remover chave</button>' : ''}
+          <span class="semi-note">${geminiKeyTem() ? 'Chave salva ✓ (termina em …' + escHtml(geminiKeyMascarada()) + ')' : 'Nenhuma chave salva.'}</span>
+        </div>
+        <p class="semi-note">A chave fica guardada só neste aparelho (neste navegador/app) e nunca é enviada para outro lugar além da API do Google quando você clicar em “Ler unifilar com IA”.</p>
+        <div class="semi-actions">
+          <button type="button" class="btn-trocar primary" id="semiGeminiLer" ${semiFiles.length && !semiGeminiLendo ? '' : 'disabled'}>Ler unifilar com IA</button>
+          ${!semiFiles.length ? '<span class="semi-note">Anexe o unifilar acima para habilitar a leitura.</span>' : ''}
+        </div>
+        ${semiGeminiLendo ? '<p class="semi-note" role="status">Lendo o unifilar com o Gemini…</p>' : ''}
+        ${semiGeminiStatus ? `<p class="semi-ok" role="status">${escHtml(semiGeminiStatus)}</p>` : ''}
+        ${semiGeminiErro ? `<p class="semi-err" role="alert">⚠ ${escHtml(semiGeminiErro)}</p>` : ''}`;
 }
 
 /* ---------- renderização do painel semi-automático ---------- */
@@ -4235,24 +4260,7 @@ function renderSemi(){
 
       <div class="semi-sec">
         <p class="semi-sec-t">Ler unifilar com IA (Gemini — gratuito)</p>
-        <p class="semi-note">O Gemini lê o unifilar anexado e pré-preenche premissas, colunas e acessórios — tudo continua editável, e nada é aplicado sozinho. A imagem é enviada aos servidores do Google para a leitura. É preciso uma chave gratuita do Google AI Studio, salva só neste aparelho.</p>
-        <label class="semi-field">Chave da API Gemini<input type="password" id="semiGeminiKey" value="${escAttr(geminiKeyGet())}" placeholder="Cole a chave gratuita aqui" autocomplete="off" spellcheck="false"></label>
-        <label class="semi-field">Modelo<input type="text" id="semiGeminiModelo" value="${escAttr(geminiModeloGet())}" placeholder="gemini-3.5-flash-lite" autocomplete="off" spellcheck="false"></label>
-        <p class="semi-note" style="margin-top:6px">Se o Google aposentar o modelo, troque aqui — não precisa de nova versão do aplicativo.</p>
-        <p class="semi-note" style="margin-top:6px"><a href="https://aistudio.google.com" target="_blank" rel="noopener" style="color:var(--accent)">Criar chave gratuita no Google AI Studio ↗</a></p>
-        <div class="semi-actions">
-          <button type="button" class="btn-trocar" id="semiGeminiSalvar">Salvar chave</button>
-          ${geminiKeyTem() ? '<button type="button" class="btn-trocar" id="semiGeminiRemover">Remover chave</button>' : ''}
-          <span class="semi-note">${geminiKeyTem() ? 'Chave salva ✓ (termina em …' + escHtml(geminiKeyMascarada()) + ')' : 'Nenhuma chave salva.'}</span>
-        </div>
-        <p class="semi-note">A chave fica guardada só neste aparelho (neste navegador/app) e nunca é enviada para outro lugar além da API do Google quando você clicar em “Ler unifilar com IA”.</p>
-        <div class="semi-actions">
-          <button type="button" class="btn-trocar primary" id="semiGeminiLer" ${semiFiles.length && !semiGeminiLendo ? '' : 'disabled'}>Ler unifilar com IA</button>
-          ${!semiFiles.length ? '<span class="semi-note">Anexe o unifilar acima para habilitar a leitura.</span>' : ''}
-        </div>
-        ${semiGeminiLendo ? '<p class="semi-note" role="status">Lendo o unifilar com o Gemini…</p>' : ''}
-        ${semiGeminiStatus ? `<p class="semi-ok" role="status">${escHtml(semiGeminiStatus)}</p>` : ''}
-        ${semiGeminiErro ? `<p class="semi-err" role="alert">⚠ ${escHtml(semiGeminiErro)}</p>` : ''}
+        ${GEMINI_ATIVO ? semiGeminiSecaoHTML() : '<p class="semi-note">Leitura por IA temporariamente desabilitada. Enquanto isso, use a importação de prescrição JSON abaixo — o resto do semi-automático continua funcionando.</p>'}
       </div>
 
       <div class="semi-sec">
