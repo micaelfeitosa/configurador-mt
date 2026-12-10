@@ -1,0 +1,2439 @@
+{
+  "fonte": "Configurador_de_Quadros_MT___Carmehil__1.html (extraido de const DATA, const HOMOLOG e const DIM_BASE; imagens base64 e codigo HTML nao incluidos)",
+  "versao": "v3 · 2026-12-07",
+  "atualizado_em": "2026-12-07",
+  "modelos_total": 80,
+  "por_familia": {
+    "HILGRID": 19,
+    "CARCUB": 19,
+    "SIMOSEC": 42
+  },
+  "dim_base_mm": {
+    "L": 500,
+    "L1": 750,
+    "T": 375,
+    "T1": 500,
+    "R": 375,
+    "R1": 500,
+    "M": 750,
+    "M1": 1000,
+    "H": 375,
+    "K": 375,
+    "K1": 500
+  },
+  "dim_padrao_provisorio_mm": 750,
+  "modelos": [
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1501AA",
+      "modelo": "B1",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "CR",
+        "CM",
+        "CT"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1501AXA",
+      "modelo": "B1X",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "CR",
+        "CM",
+        "CT",
+        "CT"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1502AA",
+      "modelo": "B2",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "CT",
+        "CM",
+        "CR"
+      ],
+      "funcoes": [
+        "Seccionadora-Fusivel",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1502AXA",
+      "modelo": "B2X",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "CT",
+        "CT",
+        "CM",
+        "CR"
+      ],
+      "funcoes": [
+        "Seccionadora-Fusivel",
+        "Seccionadora-Fusivel",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1503ATAA",
+      "modelo": "B3",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "CR",
+        "CM",
+        "CL(T)",
+        "CH",
+        "CR"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1503AXTAA",
+      "modelo": "B3X",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "CR",
+        "CM",
+        "CL(T)",
+        "CH",
+        "CR",
+        "CT"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1504ATAA",
+      "modelo": "B4",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "CR",
+        "CH",
+        "CL(T)",
+        "CM",
+        "CR"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Transicao",
+        "Disjuncao",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1504AXTAA",
+      "modelo": "B4X",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "CT",
+        "CR",
+        "CH",
+        "CL(T)",
+        "CM",
+        "CR"
+      ],
+      "funcoes": [
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Transicao",
+        "Disjuncao",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1505AXTAS",
+      "modelo": "B5",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CM",
+        "CL(T)",
+        "CH",
+        "CR",
+        "CM",
+        "CL",
+        "CR",
+        "CM",
+        "CL",
+        "CT"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1505AXTAS",
+      "modelo": "B6",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CL(T)",
+        "CH",
+        "CR",
+        "CM",
+        "CL",
+        "CR",
+        "CM",
+        "CL",
+        "CT"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1506AXTAS",
+      "modelo": "B7",
+      "config": "Multimedição",
+      "seq": [
+        "CT",
+        "CL",
+        "CM",
+        "CR",
+        "CL",
+        "CM",
+        "CR",
+        "CH",
+        "CL(T)",
+        "CK"
+      ],
+      "funcoes": [
+        "Seccionadora-Fusivel",
+        "Disjuncao",
+        "Medicao",
+        "Seccionadora",
+        "Disjuncao",
+        "Medicao",
+        "Seccionadora",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1505AXTAA",
+      "modelo": "M1",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CL(T)",
+        "CH",
+        "CT",
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CL"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1505AXTAA",
+      "modelo": "M3",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CL(T)",
+        "CH",
+        "CT",
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CT"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1505ATAA",
+      "modelo": "M2",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CL(T)",
+        "CH",
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CL"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1505ATAA",
+      "modelo": "M4",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CL(T)",
+        "CH",
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CT"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1506AXTAA",
+      "modelo": "M5",
+      "config": "Multimedição",
+      "seq": [
+        "CR",
+        "CM",
+        "CL",
+        "CR",
+        "CM",
+        "CT",
+        "CT",
+        "CH",
+        "CL(T)",
+        "CK"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1506AXTAA",
+      "modelo": "M7",
+      "config": "Multimedição",
+      "seq": [
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CT",
+        "CT",
+        "CH",
+        "CL(T)",
+        "CK"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1506ATAA",
+      "modelo": "M6",
+      "config": "Multimedição",
+      "seq": [
+        "CR",
+        "CM",
+        "CL",
+        "CR",
+        "CM",
+        "CT",
+        "CH",
+        "CL(T)",
+        "CK"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "HILGRID",
+      "codigo": "CBMT1506ATAA",
+      "modelo": "M8",
+      "config": "Multimedição",
+      "seq": [
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CT",
+        "CH",
+        "CL(T)",
+        "CK"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1511AA",
+      "modelo": "B1",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "CR",
+        "CM",
+        "CT"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1511AXA",
+      "modelo": "B1X",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "CR",
+        "CM",
+        "CT",
+        "CT"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1512AA",
+      "modelo": "B2",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "CR",
+        "CM",
+        "CR"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1512AXA",
+      "modelo": "B2X",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "CT",
+        "CM",
+        "CR"
+      ],
+      "funcoes": [
+        "Seccionadora-Fusivel",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1513ATAA",
+      "modelo": "B3",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "CT",
+        "CT",
+        "CM",
+        "CR"
+      ],
+      "funcoes": [
+        "Seccionadora-Fusivel",
+        "Seccionadora-Fusivel",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1513AXTAA",
+      "modelo": "B3X",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "CR",
+        "CM",
+        "CL(T)",
+        "CH",
+        "CR"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1514ATAA",
+      "modelo": "B4",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "CR",
+        "CM",
+        "CL(T)",
+        "CH",
+        "CR",
+        "CT"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1514AXTAA",
+      "modelo": "B4X",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "CR",
+        "CR",
+        "CH",
+        "CL(T)",
+        "CM",
+        "CR"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Seccionadora",
+        "Transicao",
+        "Disjuncao",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1515AXTAS",
+      "modelo": "B5",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CM",
+        "CL(T)",
+        "CH",
+        "CR",
+        "CM",
+        "CL",
+        "CR",
+        "CM",
+        "CL",
+        "CT"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1515AXTAS",
+      "modelo": "B6",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CL(T)",
+        "CH",
+        "CR",
+        "CM",
+        "CL",
+        "CR",
+        "CM",
+        "CL",
+        "CT"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1516AXTAS",
+      "modelo": "B7",
+      "config": "Multimedição",
+      "seq": [
+        "CT",
+        "CL",
+        "CM",
+        "CR",
+        "CL",
+        "CM",
+        "CR",
+        "CH",
+        "CL(T)",
+        "CK"
+      ],
+      "funcoes": [
+        "Seccionadora-Fusivel",
+        "Disjuncao",
+        "Medicao",
+        "Seccionadora",
+        "Disjuncao",
+        "Medicao",
+        "Seccionadora",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1515AXTAA",
+      "modelo": "M1",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CL(T)",
+        "CH",
+        "CT",
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CL"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1515AXTAA",
+      "modelo": "M3",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CL(T)",
+        "CH",
+        "CT",
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CT"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1515ATAA",
+      "modelo": "M2",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CL(T)",
+        "CH",
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CL"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1515ATAA",
+      "modelo": "M4",
+      "config": "Multimedição",
+      "seq": [
+        "CK",
+        "CL(T)",
+        "CH",
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CT"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1516AXTAA",
+      "modelo": "M5",
+      "config": "Multimedição",
+      "seq": [
+        "CR",
+        "CM",
+        "CL",
+        "CR",
+        "CM",
+        "CT",
+        "CT",
+        "CH",
+        "CL(T)",
+        "CK"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1516AXTAA",
+      "modelo": "M7",
+      "config": "Multimedição",
+      "seq": [
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CT",
+        "CT",
+        "CH",
+        "CL(T)",
+        "CK"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1516ATAA",
+      "modelo": "M6",
+      "config": "Multimedição",
+      "seq": [
+        "CR",
+        "CM",
+        "CL",
+        "CR",
+        "CM",
+        "CT",
+        "CH",
+        "CL(T)",
+        "CK"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "CARCUB",
+      "codigo": "CBMT1516ATAA",
+      "modelo": "M8",
+      "config": "Multimedição",
+      "seq": [
+        "CR",
+        "CM",
+        "CT",
+        "CR",
+        "CM",
+        "CT",
+        "CH",
+        "CL(T)",
+        "CK"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1511AA",
+      "modelo": "M1",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "K",
+        "R(t)-H",
+        "R"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Seccionadora",
+        "Transicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1511AA",
+      "modelo": "M5",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "K",
+        "R(t)-M",
+        "R"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1511AXA",
+      "modelo": "M2",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "K",
+        "R(t)-H",
+        "R",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Seccionadora",
+        "Transicao",
+        "Seccionadora",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1511AXA",
+      "modelo": "M6",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "K",
+        "R(t)-M",
+        "R",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1512AA",
+      "modelo": "M3",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "R",
+        "H-R(t)",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Transicao",
+        "Seccionadora",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1512AXA",
+      "modelo": "M4",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "T",
+        "R",
+        "H-R(t)",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Transicao",
+        "Seccionadora",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2511AA",
+      "modelo": "M7",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "K",
+        "R(t)-H",
+        "R"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Seccionadora",
+        "Transicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2511AA",
+      "modelo": "MB",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "K",
+        "R(t)-M",
+        "R"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2511AXA",
+      "modelo": "M8",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "K",
+        "R(t)-H",
+        "R",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Seccionadora",
+        "Transicao",
+        "Seccionadora",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2511AXA",
+      "modelo": "MC",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "K",
+        "R(t)-M",
+        "R",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2512AA",
+      "modelo": "M9",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "R",
+        "H-R(t)",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Transicao",
+        "Seccionadora",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2512AXA",
+      "modelo": "MA",
+      "config": "Simplificado < 300kVA",
+      "seq": [
+        "T",
+        "R",
+        "H-R(t)",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Transicao",
+        "Seccionadora",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1513ATAA",
+      "modelo": "MD",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "K",
+        "L(t)-H",
+        "R"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1513ATAA",
+      "modelo": "M11",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "K",
+        "L(t)-M",
+        "R"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1513AXTAA",
+      "modelo": "ME",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "K",
+        "L(t)-H",
+        "R",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1513AXTAA",
+      "modelo": "M12",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "K",
+        "L(t)-M",
+        "R",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Medicao",
+        "Seccionadora",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1514ATAA",
+      "modelo": "MF",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "R",
+        "H-L1(t)",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1514AXTAA",
+      "modelo": "M10",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "T",
+        "R",
+        "H-L1(t)",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2513ATAA",
+      "modelo": "M13",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "K",
+        "L(t)-H",
+        "R"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2513ATAA",
+      "modelo": "M17",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "K",
+        "L(t)-M",
+        "R"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Medicao",
+        "Seccionadora"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2513AXTAA",
+      "modelo": "M14",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "K",
+        "L(t)-H",
+        "R",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2513AXTAA",
+      "modelo": "M18",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "K",
+        "L(t)-M",
+        "R",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Medicao",
+        "Seccionadora",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2514ATAA",
+      "modelo": "M15",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "R",
+        "H-L1(t)",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT2514AXTAA",
+      "modelo": "M16",
+      "config": "Convencional > 300kVA",
+      "seq": [
+        "T",
+        "R",
+        "H-L1(t)",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515ATAA",
+      "modelo": "M19",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "L(t)-H",
+        "R(t)-M",
+        "L",
+        "R(t)-M",
+        "L"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515ATAA",
+      "modelo": "M1A",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "L(t)-H",
+        "R(t)-M",
+        "T",
+        "R(t)-M",
+        "L"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515ATAA",
+      "modelo": "M1B",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "L(t)-H",
+        "R(t)-M",
+        "T",
+        "R(t)-M",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515ATAA",
+      "modelo": "M1C",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "M",
+        "L(t)-H",
+        "R(t)-M",
+        "L",
+        "R(t)-M",
+        "L"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515ATAA",
+      "modelo": "M1D",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "M",
+        "L(t)-H",
+        "R(t)-M",
+        "T",
+        "R(t)-M",
+        "L"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515ATAA",
+      "modelo": "M1E",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "M",
+        "L(t)-H",
+        "R(t)-M",
+        "T",
+        "R(t)-M",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515AXTAA",
+      "modelo": "M1F",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "L(t)-H",
+        "T",
+        "R(t)-M",
+        "L",
+        "R(t)-M",
+        "L"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515AXTAA",
+      "modelo": "M20",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "L(t)-H",
+        "T",
+        "R(t)-M",
+        "T",
+        "R(t)-M",
+        "L"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515AXTAA",
+      "modelo": "M21",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "L(t)-H",
+        "T",
+        "R(t)-M",
+        "T",
+        "R(t)-M",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515AXTAA",
+      "modelo": "M22",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "M",
+        "L(t)-H",
+        "T",
+        "R(t)-M",
+        "L",
+        "R(t)-M",
+        "L"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515AXTAA",
+      "modelo": "M23",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "M",
+        "L(t)-H",
+        "T",
+        "R(t)-M",
+        "T",
+        "R(t)-M",
+        "L"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1515AXTAA",
+      "modelo": "M24",
+      "config": "Multimedição",
+      "seq": [
+        "K",
+        "M",
+        "L(t)-H",
+        "T",
+        "R(t)-M",
+        "T",
+        "R(t)-M",
+        "T"
+      ],
+      "funcoes": [
+        "Entrada",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1516ATAA",
+      "modelo": "M25",
+      "config": "Multimedição",
+      "seq": [
+        "R(t)-M",
+        "L",
+        "R(t)-M",
+        "L",
+        "H-L1(t)",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1516ATAA",
+      "modelo": "M26",
+      "config": "Multimedição",
+      "seq": [
+        "R(t)-M",
+        "L",
+        "R(t)-M",
+        "T",
+        "H-L1(t)",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1516ATAA",
+      "modelo": "M27",
+      "config": "Multimedição",
+      "seq": [
+        "R(t)-M",
+        "T",
+        "R(t)-M",
+        "T",
+        "H-L1(t)",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1516ATAA",
+      "modelo": "M28",
+      "config": "Multimedição",
+      "seq": [
+        "R(t)-M",
+        "L",
+        "R(t)-M",
+        "L",
+        "H-L1(t)",
+        "M",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Transicao",
+        "Disjuncao",
+        "Medicao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1516ATAA",
+      "modelo": "M29",
+      "config": "Multimedição",
+      "seq": [
+        "R(t)-M",
+        "L",
+        "R(t)-M",
+        "T",
+        "H-L1(t)",
+        "M",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Disjuncao",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Medicao",
+        "Entrada"
+      ]
+    },
+    {
+      "familia": "SIMOSEC",
+      "codigo": "CBMT1516ATAA",
+      "modelo": "M2A",
+      "config": "Multimedição",
+      "seq": [
+        "R(t)-M",
+        "T",
+        "R(t)-M",
+        "T",
+        "H-L1(t)",
+        "M",
+        "K"
+      ],
+      "funcoes": [
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Seccionadora",
+        "Medicao",
+        "Seccionadora-Fusivel",
+        "Transicao",
+        "Disjuncao",
+        "Medicao",
+        "Entrada"
+      ]
+    }
+  ],
+  "homologacao": {
+    "HILGRID+B1": {
+      "stage": "homologado",
+      "nota": "ACT 08/26",
+      "atualizado": ""
+    },
+    "HILGRID+B1X": {
+      "stage": "homologado",
+      "nota": "ACT 08/26",
+      "atualizado": ""
+    },
+    "HILGRID+B2": {
+      "stage": "homologado",
+      "nota": "ACT 08/26",
+      "atualizado": ""
+    },
+    "HILGRID+B2X": {
+      "stage": "homologado",
+      "nota": "ACT 08/26",
+      "atualizado": ""
+    },
+    "HILGRID+B3": {
+      "stage": "homologado",
+      "nota": "ACT 09/26",
+      "atualizado": ""
+    },
+    "HILGRID+B3X": {
+      "stage": "homologado",
+      "nota": "ACT 09/26",
+      "atualizado": ""
+    },
+    "HILGRID+B4": {
+      "stage": "homologado",
+      "nota": "ACT 09/26",
+      "atualizado": ""
+    },
+    "HILGRID+B4X": {
+      "stage": "homologado",
+      "nota": "ACT 09/26",
+      "atualizado": ""
+    },
+    "HILGRID+B5": {
+      "stage": "ensaios",
+      "nota": "ACT 12/25 | ACT 22/26",
+      "atualizado": ""
+    },
+    "HILGRID+B6": {
+      "stage": "homologado",
+      "nota": "ACT 28/25",
+      "atualizado": ""
+    },
+    "HILGRID+B7": {
+      "stage": "homologado",
+      "nota": "ACT 28/25",
+      "atualizado": ""
+    },
+    "HILGRID+M1": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "HILGRID+M2": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "HILGRID+M3": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "HILGRID+M4": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "HILGRID+M5": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "HILGRID+M6": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "HILGRID+M7": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "HILGRID+M8": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "CARCUB+B1": {
+      "stage": "homologado",
+      "nota": "ACT 03/26",
+      "atualizado": ""
+    },
+    "CARCUB+B1X": {
+      "stage": "homologado",
+      "nota": "ACT 03/26",
+      "atualizado": ""
+    },
+    "CARCUB+B2": {
+      "stage": "homologado",
+      "nota": "ACT 03/26",
+      "atualizado": ""
+    },
+    "CARCUB+B2X": {
+      "stage": "homologado",
+      "nota": "ACT 03/26",
+      "atualizado": ""
+    },
+    "CARCUB+B3": {
+      "stage": "homologado",
+      "nota": "ACT 06/26",
+      "atualizado": ""
+    },
+    "CARCUB+B3X": {
+      "stage": "homologado",
+      "nota": "ACT 06/26",
+      "atualizado": ""
+    },
+    "CARCUB+B4": {
+      "stage": "homologado",
+      "nota": "ACT 06/26",
+      "atualizado": ""
+    },
+    "CARCUB+B4X": {
+      "stage": "homologado",
+      "nota": "ACT 06/26",
+      "atualizado": ""
+    },
+    "CARCUB+B5": {
+      "stage": "homologado",
+      "nota": "ACT 29/25",
+      "atualizado": ""
+    },
+    "CARCUB+B6": {
+      "stage": "homologado",
+      "nota": "ACT 01/26",
+      "atualizado": ""
+    },
+    "CARCUB+B7": {
+      "stage": "homologado",
+      "nota": "ACT 01/26",
+      "atualizado": ""
+    },
+    "CARCUB+M1": {
+      "stage": "ensaios",
+      "nota": "ACT 19/26",
+      "atualizado": ""
+    },
+    "CARCUB+M2": {
+      "stage": "ensaios",
+      "nota": "ACT 19/26",
+      "atualizado": ""
+    },
+    "CARCUB+M3": {
+      "stage": "ensaios",
+      "nota": "ACT 19/26",
+      "atualizado": ""
+    },
+    "CARCUB+M4": {
+      "stage": "ensaios",
+      "nota": "ACT 19/26",
+      "atualizado": ""
+    },
+    "CARCUB+M5": {
+      "stage": "ensaios",
+      "nota": "ACT 19/26",
+      "atualizado": ""
+    },
+    "CARCUB+M6": {
+      "stage": "ensaios",
+      "nota": "ACT 19/26",
+      "atualizado": ""
+    },
+    "CARCUB+M7": {
+      "stage": "ensaios",
+      "nota": "ACT 19/26",
+      "atualizado": ""
+    },
+    "CARCUB+M8": {
+      "stage": "ensaios",
+      "nota": "ACT 19/26",
+      "atualizado": ""
+    },
+    "SIMOSEC+M1": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M2": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M3": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M4": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M5": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M6": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M7": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M8": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M9": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+MA": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+MB": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+MC": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+MD": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+ME": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+MF": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M10": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M11": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M12": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M13": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M14": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M15": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M16": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M17": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M18": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M19": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M1A": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M1B": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M1C": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M1D": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M1E": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M1F": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M20": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M21": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M22": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M23": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M24": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M25": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M26": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M27": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M28": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M29": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M2A": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M2B": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M2C": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M2D": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M2E": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M2F": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M30": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M31": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M32": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M33": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M34": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M35": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M36": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M37": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M38": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M39": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M3A": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M3B": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M3C": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M3D": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M3E": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M3F": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M40": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M41": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M42": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M43": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M44": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M45": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M46": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M47": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    },
+    "SIMOSEC+M48": {
+      "stage": "projeto",
+      "nota": "",
+      "atualizado": ""
+    }
+  }
+}
