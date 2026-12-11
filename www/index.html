@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#12161B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Configurador de Quadros MT — Carmehil · v7</title>
+<title>Configurador de Quadros MT — Carmehil · v8</title>
 <style>
   :root{
     --bg:#12161B;
@@ -181,6 +181,15 @@
   .col-row.has-error .col-select{border-color:var(--f-disj);}
   .col-warn{font-family:var(--mono);font-size:10.5px;color:var(--f-disj);padding:0 0 8px 60px;line-height:1.5;}
   .col-hint{font-family:var(--mono);font-size:10px;color:var(--text-faint);margin-top:10px;line-height:1.6;}
+  .add-uc-btn{width:100%;margin-top:8px;padding:10px;background:rgba(111,191,115,.12);border:1px dashed rgba(111,191,115,.55);color:#9BD69E;border-radius:7px;font-family:var(--sans);font-size:12.5px;cursor:pointer;transition:background .12s,opacity .12s;}
+  .add-uc-btn:hover:not(:disabled){background:rgba(111,191,115,.22);}
+  .add-uc-btn:disabled{opacity:.38;cursor:not-allowed;}
+  .add-uc-btn:focus-visible{outline:2px solid var(--simosec);}
+  .uc-head{margin:14px -6px 2px;padding:8px 10px;border:1px solid rgba(111,191,115,.35);border-bottom:none;border-radius:8px 8px 0 0;background:rgba(111,191,115,.08);font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:#9BD69E;line-height:1.5;}
+  .uc-head b{color:var(--text);font-weight:600;}
+  .col-wrapper.uc .col-row{background:rgba(111,191,115,.045);margin:0 -6px;padding-left:6px;padding-right:6px;border-left:1px solid rgba(111,191,115,.35);border-right:1px solid rgba(111,191,115,.35);}
+  .col-wrapper.uc-last .col-row{border-bottom:1px solid rgba(111,191,115,.35);border-radius:0 0 8px 8px;}
+  .col-choice{order:3;flex:1 1 150px !important;width:auto !important;min-width:0;}
 
 
   .divider{height:1px;background:var(--border-soft);margin:18px 0;}
@@ -904,7 +913,8 @@ body.doc-open .wrap, body.doc-open .photo-bg, body.doc-open .scene{display:none;
         <div id="colList"></div>
         <div id="emptyCols" class="empty-cols">Nenhuma coluna adicionada ainda.</div>
         <button class="add-col-btn" id="addColBtn">+ Adicionar coluna</button>
-        <p class="col-hint">Monte as colunas a partir da entrada de cabos, no sentido escolhido nas premissas.</p>
+        <button class="add-uc-btn" id="addUcBtn" hidden>+ Adicionar UC (Seccionadora + Medição + Proteção Geral)</button>
+        <p class="col-hint" id="colHint">Monte as colunas a partir da entrada de cabos, no sentido escolhido nas premissas.</p>
 
         <div class="divider"></div>
 
@@ -1034,7 +1044,7 @@ const state = {
   selected:null,            // código do painel aberto na etapa 4
   statusOverrides:{},       // status alterado na sessão (não persiste)
   mediaOverrides:{},        // imagens carregadas na sessão (não persiste)
-  colMirror:{}, colVar:[],   // variação de largura por coluna da composição ('' = base, '1' = variação 1)
+  colMirror:{}, colVar:[], colChoice:[], // largura (''/'1') e, na Proteção Geral da UC, 'disjuncao'|'seccionadora'
     // espelhamento por coluna: {'FAMILIA+MODELO#posição': true}
   pdfMeta:{cliente:'', responsavel:'', obs:''},  // campos opcionais impressos no PDF
   orcamento:{precos:{}, prazos:{}}, // v4: preços/prazos digitados na lista de materiais; persistem com o rascunho (chaves estáveis: col-1, rele-1, tp-1, tc-1)
@@ -1081,6 +1091,7 @@ function restoreState(){
     const validRoles = new Set(ROLES_BASE.map(r => r.id));
     if(Array.isArray(salvo.columns)) state.columns = salvo.columns.filter(id => validRoles.has(id));
     if(Array.isArray(salvo.colVar)) state.colVar = salvo.colVar.slice(0, state.columns.length);
+    if(Array.isArray(salvo.colChoice)) state.colChoice = salvo.colChoice.slice(0, state.columns.length).map(v => v === 'seccionadora' ? 'seccionadora' : (v === 'disjuncao' ? 'disjuncao' : ''));
     if(salvo.colMirror && typeof salvo.colMirror === 'object') state.colMirror = salvo.colMirror;
     ['tipo','tensaoNom','tensaoOp','ud','up','cabAc','cabDc','freq','ik','ike','ip','ipe','tk','tke','lado','inst','rede','aux'].forEach(k => {
       if(typeof salvo[k] === 'string' || salvo[k] === null) state[k] = salvo[k];
@@ -1145,13 +1156,13 @@ function premAvisos(){
    diagnosticoKeysHTML) vivem na seção v5 (semi-automático) e são reaproveitadas pelo
    painel semi-automático sem tocar no state; estas mantêm o comportamento da v3. */
 function prefixLen(record){
-  return prefixLenKeys(record, state.columns.map(id => roleById(id, state.tipo).matchKey));
+  return prefixLenKeys(record, targetKeysState());
 }
 function closestModels(){
-  return closestModelsKeys(state.columns.map(id => roleById(id, state.tipo).matchKey), premissasOk);
+  return closestModelsKeys(targetKeysState(), premissasOk);
 }
 function diagnosticoHTML(){
-  return diagnosticoKeysHTML(state.columns.map(id => roleById(id, state.tipo).matchKey), premissasOk);
+  return diagnosticoKeysHTML(targetKeysState(), premissasOk);
 }
 function codigoDuplicadoHTML(record){
   const outros = DATA.filter(r => r.familia === record.familia && r.codigo === record.codigo && r.modelo !== record.modelo);
@@ -1347,8 +1358,84 @@ const ROLE_TOKENS = {
 // Variação de largura por função: base (L, R, T, M, K) ou variação 1 (L1, R1, T1, M1, K1). A Transição (H) não tem variação.
 const ROLE_LETTER = {entrada:'K', disjuncao:'L', seccionadora:'R', 'seccionadora-fusivel':'T', medicao:'M', transicao:'H'};
 function roleLetter(id){ return id === 'protecao' ? ((state.tipo||'').startsWith('Simplificado') ? 'R' : 'L') : ROLE_LETTER[id]; }
-function varOptions(id){
-  const L = roleLetter(id), sfx = id === 'protecao' ? '(t)' : '', o = [['', L + sfx, DIM_BASE[L]]];
+/* ---------- v8: Multimedição — Unidades Consumidoras (UC) ----------
+   Regra (Micael, 2026-12-11): depois da Transição entram as UCs, cada uma
+   Seccionadora + Medição + Proteção Geral. A 1ª Seccionadora usa a imagem
+   da Proteção Geral do Simplificado — R(t)/R1(t). A última coluna também é
+   Proteção Geral, mas SEM transição: R/R1 (seccionadora) ou L/L1 (disjunção),
+   à escolha do usuário. Um T auxiliar pode vir entre a Transição e a 1ª UC
+   (ex.: K L(T) H T R M L ...), como no Unifilares_mult_01.pdf. */
+function isMultimedicao(tipo){ return (tipo || state.tipo || '') === 'Multimedição'; }
+function ucGroupsForRoles(columns, tipo){
+  if(!isMultimedicao(tipo) || !Array.isArray(columns)) return [];
+  const tr = columns.indexOf('transicao');
+  if(tr < 0) return [];
+  const groups = [];
+  let i = tr + 1;
+  const isTriplet = j => columns[j] === 'seccionadora' && columns[j+1] === 'medicao' &&
+    (columns[j+2] === 'protecao' || columns[j+2] === 'disjuncao');
+  while(i < columns.length){
+    if(columns[i] === 'seccionadora-fusivel' && isTriplet(i + 1)){ i++; continue; } // T auxiliar antes da UC
+    if(!isTriplet(i)) break;
+    groups.push({n: groups.length + 1, start: i, cols: [i, i + 1, i + 2]});
+    i += 3;
+  }
+  return groups;
+}
+function ucContextForRoles(columns, tipo, idx){
+  for(const g of ucGroupsForRoles(columns, tipo)){
+    const pos = g.cols.indexOf(idx);
+    if(pos >= 0) return {n: g.n, pos, start: g.start};
+  }
+  return null;
+}
+function ucContextAt(idx){ return ucContextForRoles(state.columns, state.tipo, idx); }
+function ucChoiceAt(idx){ return (state.colChoice && state.colChoice[idx] === 'seccionadora') ? 'seccionadora' : 'disjuncao'; }
+// Chaves de match por coluna; na UC a 1ª Seccionadora casa com R(t) (Simosec,
+// lido como ProtGeral) e com CR (Hilgrid/Carcub, lido como Seccionadora).
+function targetKeysForRoles(columns, tipo, choices){
+  return columns.map((id, i) => {
+    const uc = ucContextForRoles(columns, tipo, i);
+    if(uc && uc.pos === 0) return ['ProtGeral', 'Seccionadora'];
+    if(uc && uc.pos === 2){
+      const ch = (choices && choices[i] === 'seccionadora') || id === 'seccionadora' ? 'seccionadora' : 'disjuncao';
+      return [ch === 'seccionadora' ? 'Seccionadora' : 'Disjuncao'];
+    }
+    return [roleById(id, tipo).matchKey];
+  });
+}
+function targetKeysState(){ return targetKeysForRoles(state.columns, state.tipo, state.colChoice); }
+// Normaliza uma sequência vinda do semi-automático: a última coluna da UC,
+// lida como Disjunção, vira Proteção Geral com a escolha registrada.
+function normalizeUcColumns(columns, tipo){
+  const cols = (columns || []).slice(), choices = cols.map(() => '');
+  ucGroupsForRoles(cols, tipo).forEach(g => {
+    const last = g.cols[2];
+    if(cols[last] === 'disjuncao'){ cols[last] = 'protecao'; choices[last] = 'disjuncao'; }
+  });
+  return {columns: cols, choices};
+}
+function tokenForColumn(fam, idx){
+  const id = state.columns[idx], pre = fam === 'SIMOSEC' ? '' : 'C', v = state.colVar[idx] || '';
+  const uc = ucContextAt(idx);
+  if(uc && uc.pos === 0) return pre + 'R' + v + '(t)';                       // R(t)/R1(t) — imagem da PG do Simplificado
+  if(uc && uc.pos === 2) return pre + (ucChoiceAt(idx) === 'seccionadora' ? 'R' : 'L') + v; // PG da UC, sem (t)
+  const t = ROLE_TOKENS[fam][id];
+  const t2 = (id === 'protecao' && (state.tipo || '').startsWith('Simplificado')) ? t.replace('L', 'R') : t;
+  return withVar(t2, v);
+}
+function funcForColumn(idx){
+  const uc = ucContextAt(idx);
+  if(uc && uc.pos === 0) return 'Seccionadora';
+  if(uc && uc.pos === 2) return ucChoiceAt(idx) === 'seccionadora' ? 'Seccionadora' : 'Disjuncao';
+  return roleById(state.columns[idx], state.tipo).matchKey;
+}
+function varOptions(id, idx){
+  const uc = (idx != null) ? ucContextAt(idx) : null;
+  let L = roleLetter(id), sfx = id === 'protecao' ? '(t)' : '';
+  if(uc && uc.pos === 0){ L = 'R'; sfx = '(t)'; }
+  if(uc && uc.pos === 2){ L = ucChoiceAt(idx) === 'seccionadora' ? 'R' : 'L'; sfx = ''; }
+  const o = [['', L + sfx, DIM_BASE[L]]];
   if(DIM_BASE[L + '1']) o.push(['1', L + '1' + sfx, DIM_BASE[L + '1']]);
   return o;
 }
@@ -1368,8 +1455,8 @@ function buildNovoRecord(famOverride){
   if(!fam) return null;
   return {
     familia: fam, modelo: 'NOVO', codigo: 'A definir', config: state.tipo, tensao: state.tensao, novo: true,
-    seq: mergeCombined(state.columns.map((id, i) => { const t = ROLE_TOKENS[fam][id], t2 = (id==='protecao' && (state.tipo||'').startsWith('Simplificado')) ? t.replace('L','R') : t; return withVar(t2, state.colVar[i] || ''); })),
-    funcoes: state.columns.map(id => roleById(id, state.tipo).matchKey),
+    seq: mergeCombined(state.columns.map((id, i) => tokenForColumn(fam, i))),
+    funcoes: state.columns.map((id, i) => funcForColumn(i)),
   };
 }
 function getRecord(key){
@@ -1416,10 +1503,105 @@ function colMediaOf(key){
 // O token já vem na ordem física (physSeq inverte as partes quando a entrada é pela direita), então é exibido como está.
 function dispTok(tok){ return tok; }
 // Rótulo de uma coluna da montagem: quando a imagem sai espelhada (entrada pela direita ou espelho manual), a ordem das partes inverte.
-function dispCol(c){ return (c.mir && c.tok && c.tok.includes('-')) ? c.tok.split('-').reverse().join('-') : c.tok; }
+function dispCol(c){ if(c.dispTok) return c.dispTok; return (c.mir && c.tok && c.tok.includes('-')) ? c.tok.split('-').reverse().join('-') : c.tok; }
 function tokFuncs(tok){
   return (tok.includes('-') ? tok.split('-') : [tok]).map(x => TOKEN_MAP[baseCode(x)]).filter(Boolean);
 }
+
+/* ---------- v8: sinótico de barramento duplo da Multimedição ----------
+   Desenhado por composição (não por coluna isolada), seguindo o exemplo
+   Unifilares_mult_01.pdf: barramento superior contínuo no topo; a Proteção
+   Geral e a Transição ligam o barramento superior ao inferior; cada UC
+   (R(t) + M + Proteção Geral) trabalha entre os dois barramentos — a
+   Seccionadora da UC liga superior→inferior, a Medição fica entre o
+   barramento intermediário e o inferior, e a Proteção Geral da UC sai do
+   barramento intermediário para o cabo de saída. */
+function baseTok(t){ let b = String(t).replace(/\(t\)/i, '').replace(/\d+$/, ''); if(b.length > 1 && b[0] === 'C') b = b.slice(1); return b; }
+function recordUcContexts(cols){
+  const ctx = {};
+  const tr = cols.findIndex(c => baseTok(c.tok) === 'H');
+  if(tr < 0) return ctx;
+  const isTriplet = j => cols[j] && cols[j+1] && cols[j+2] &&
+    baseTok(cols[j].tok) === 'R' && baseTok(cols[j+1].tok) === 'M' &&
+    ['L','R','T'].includes(baseTok(cols[j+2].tok));
+  let i = tr + 1, n = 0;
+  while(i < cols.length){
+    if(baseTok(cols[i].tok) === 'T' && isTriplet(i + 1)){ i++; continue; } // T auxiliar
+    if(!isTriplet(i)) break;
+    n++;
+    [0,1,2].forEach(pos => { ctx[i + pos] = {n, pos}; });
+    i += 3;
+  }
+  return ctx;
+}
+function sinMultSVG(record, c){
+  const b = baseTok(c.tok), uc = c.uc || null;
+  const mm = (typeof DIM_BASE !== 'undefined' && DIM_BASE[b + ((c.tok.match(/\d+/) || [''])[0])]) || DIM_BASE[b] || 500;
+  const W = Math.max(44, Math.round(mm / 12)), H = 177, cx = W / 2;
+  const yTop = 18, yMid = 38, yBot = 158;
+  const kind = uc ? ['uc-seccionadora','uc-medicao','uc-protecao'][uc.pos]
+    : b === 'K' ? 'entrada'
+    : b === 'H' ? 'transicao'
+    : /\(t\)/i.test(c.tok) ? 'protecao-geral'
+    : b === 'T' ? 'seccionadora-fusivel'
+    : b === 'M' ? 'medicao'
+    : b === 'L' ? 'disjuncao' : 'seccionadora';
+  const L = [];
+  const line = (x1,y1,x2,y2,dash) => L.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${dash ? ' stroke-dasharray="5 4"' : ''}/>`);
+  const dot = (x,y) => L.push(`<circle cx="${x}" cy="${y}" r="2.2" fill="#111" stroke="none"/>`);
+  const earth = (x,y) => { L.push(`<path d="M${x} ${y} v7 M${x-5} ${y+7} h10 M${x-3} ${y+10} h6 M${x-1.5} ${y+13} h3"/>`); };
+  const cableUp = (x,y) => L.push(`<path d="M${x} ${y} l-5 10 h10 Z" fill="none"/>`);
+  const cableDown = (x,y) => L.push(`<path d="M${x} ${y} l-5 -10 h10 Z" fill="none"/>`);
+  const breaker = (x,y1,y2) => { // disjuntor: contato aberto + terra, como no exemplo
+    line(x, y1, x, y1 + 16); dot(x, y1 + 18);
+    L.push(`<path d="M${x-7} ${y1+30} L${x} ${y1+17}"/>`);
+    line(x-7, y1+30, x-7, y1+40); line(x-11, y1+40, x-3, y1+40);
+    earth(x + 9, y1 + 34); dot(x, y1 + 52); line(x, y1 + 52, x, y2);
+  };
+  const switchDisc = (x,y1,y2) => { // seccionadora: contato aberto junto ao barramento
+    line(x, y1, x, y1 + 14); dot(x, y1 + 16);
+    L.push(`<path d="M${x+6} ${y1+24} L${x} ${y1+15}"/>`);
+    earth(x + 10, y1 + 18); dot(x, y1 + 30); line(x, y1 + 30, x, y2);
+  };
+  const fuse = (x,y1,y2) => {
+    line(x, y1, x, y1 + 22);
+    L.push(`<rect x="${x-4}" y="${y1+22}" width="8" height="26" fill="none"/>`);
+    earth(x + 10, y1 + 24); line(x, y1 + 48, x, y2);
+  };
+  // barramento superior: contínuo; trecho tracejado entre Proteção Geral e Transição
+  if(kind === 'protecao-geral'){ line(0, yTop, cx, yTop); line(cx, yTop, W, yTop, true); }
+  else if(kind === 'transicao'){ line(0, yTop, cx, yTop, true); line(cx, yTop, W, yTop); }
+  else line(0, yTop, W, yTop);
+  const lowerBus = ['protecao-geral','transicao','uc-seccionadora','uc-medicao'].includes(kind);
+  if(lowerBus) line(0, yBot, W, yBot, kind !== 'uc-medicao');
+  if(kind === 'entrada'){ line(cx, yTop, cx, yBot - 10); dot(cx, yTop); cableUp(cx, yBot - 10); }
+  else if(kind === 'protecao-geral'){ dot(cx, yTop); breaker(cx, yTop, yBot); dot(cx, yBot); }
+  else if(kind === 'transicao'){ line(cx, yTop, cx, yBot); dot(cx, yTop); dot(cx, yBot); }
+  else if(kind === 'uc-seccionadora'){ dot(cx, yTop); switchDisc(cx, yTop, yBot); dot(cx, yBot); }
+  else if(kind === 'uc-medicao'){
+    line(0, yMid, W, yMid, true);
+    [W * 0.34, W * 0.66].forEach(x => { line(x, yMid, x, yBot); dot(x, yMid); dot(x, yBot); });
+  }
+  else if(kind === 'uc-protecao'){
+    line(0, yMid, W, yMid); dot(cx, yMid);
+    if(b === 'L') breaker(cx, yMid, yBot - 10);
+    else if(b === 'T') fuse(cx, yMid, yBot - 10);
+    else switchDisc(cx, yMid, yBot - 10);
+    cableDown(cx, yBot);
+  }
+  else if(kind === 'seccionadora-fusivel'){ dot(cx, yTop); fuse(cx, yTop, yBot - 10); cableDown(cx, yBot); }
+  else if(kind === 'medicao'){
+    line(0, yMid, W, yMid, true);
+    [W * 0.34, W * 0.66].forEach(x => { line(x, yMid, x, yBot); dot(x, yMid); dot(x, yBot); });
+    line(0, yBot, W, yBot);
+  }
+  else if(kind === 'disjuncao'){ dot(cx, yTop); breaker(cx, yTop, yBot - 10); cableDown(cx, yBot); }
+  else { dot(cx, yTop); switchDisc(cx, yTop, yBot - 10); cableDown(cx, yBot); }
+  const desc = `sinotico multimedição barramento duplo ${kind}${uc ? ' UC' + uc.n : ''} ${c.tok}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><desc>${desc}</desc><rect width="100%" height="100%" fill="#fff"/><g stroke="#111" stroke-width="1.6" stroke-linecap="round">${L.join('')}</g></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
 // Colunas do modelo, na ordem, com as imagens de cada vista.
 function assemblyOf(record){
   // Coluna combinada (ex.: L(t)-H): as duas colunas físicas são montadas lado a lado,
@@ -1434,6 +1616,28 @@ function assemblyOf(record){
       out.push({i: out.length, ti, tok: t, grp: tok, first: false, mir, mkey: recordKey(record) + '#' + ti, key, funcs, abbr: funcs.map(funcAbbr).join('/'), media: colMediaOf(key)});
     });
   });
+  // v8 Multimedição: papel da coluna na composição (UC) manda na imagem,
+  // no rótulo e no sinótico de barramento duplo.
+  if(isMultimedicao(record.config)){
+    const ctx = recordUcContexts(out);
+    out.forEach((c, idx) => {
+      c.uc = ctx[idx] || null;
+      if(c.uc && c.uc.pos === 0){
+        const v = (c.tok.match(/\d+/) || [''])[0];
+        const tokRt = (record.familia === 'SIMOSEC' ? '' : 'C') + 'R' + v + '(t)';
+        c.dispTok = tokRt;
+        c.funcs = ['Seccionadora']; c.abbr = 'SEC';
+        const ov = state.mediaOverrides[c.key] || {};
+        if(!ov.externa) c.media.externa = colMediaOf(colMediaKey(record.familia, tokRt)).externa || c.media.externa;
+      } else if(c.uc && c.uc.pos === 1){
+        c.funcs = ['Medicao']; c.abbr = 'MED';
+      } else if(c.uc && c.uc.pos === 2){
+        c.funcs = ['ProtGeral']; c.abbr = 'PROT';
+      }
+      const ov = state.mediaOverrides[c.key] || {};
+      if(!ov.interna) c.media.interna = sinMultSVG(record, c);
+    });
+  }
   // Entrada pela direita (Direita → Esquerda): a próxima coluna vai sempre à esquerda da anterior e, como as imagens
   // enviadas são todas "esquerda → direita", cada uma é exibida espelhada (inverte de novo se espelhada à mão).
   if(state.lado === 'D'){ out.reverse(); out.forEach(c => { c.mir = !c.mir; }); }
@@ -1501,7 +1705,7 @@ function assemblyHTML(record, view, title, editable){
             </label>` : ''}
         </div>
         <div class="asm-bar" style="background:${c.funcs[0] ? funcColor(c.funcs[0]) : '#555'}"></div>
-        ${editable ? `<div class="asm-lbl">${escHtml(dispCol(c))}<small>${c.abbr}</small>${c.first ? `<button type="button" class="asm-mirror" data-mirror="${escAttr(c.mkey)}" aria-pressed="${c.mir}" title="Espelhar esta coluna (${escAttr(dispTok(c.grp))})">⇋</button>` : ''}</div>` : ''}
+        ${editable ? `<div class="asm-lbl">${c.uc ? 'UC' + c.uc.n + ' · ' : ''}${escHtml(dispCol(c))}<small>${c.abbr}</small>${c.first ? `<button type="button" class="asm-mirror" data-mirror="${escAttr(c.mkey)}" aria-pressed="${c.mir}" title="Espelhar esta coluna (${escAttr(dispTok(c.grp))})">⇋</button>` : ''}</div>` : ''}
       </div>`;
   }).join('');
   return `
@@ -1564,10 +1768,9 @@ function mount3D(host, record){
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
   };
   let x0 = -TW/2, xx = -TW/2;
-  const _parts = []; orderedSeq(record).forEach((t, ti) => { const ps = t.split('-'), m = isColMir(record, ti); (m ? ps.slice().reverse() : ps).forEach(pp => _parts.push({tok: pp, mr: m})); });
-  if(state.lado === 'D'){ _parts.reverse(); _parts.forEach(q => { q.mr = !q.mr; }); }
-  _parts.forEach(({tok, mr}) => {
-    const mmv = DIM_W[dimKey(record.familia, tok)], w = (mmv || DIM_L_PADRAO)/1000, img = colMediaOf(colMediaKey(record.familia, tok)).externa || (record.familia === 'HILGRID' ? FRONTH : FRONT)[partNorm(tok)] || (record.familia === 'HILGRID' ? FRONTH : FRONT)[partNorm(tok).replace(/\d+$/, '')] || '';
+  const _parts = assemblyOf(record).map(c => ({tok: dispCol(c), baseTok: c.tok, mr: c.mir, img: c.media.externa}));
+  _parts.forEach(({tok, baseTok, mr, img}) => {
+    const mmv = DIM_W[dimKey(record.familia, baseTok)], w = (mmv || DIM_L_PADRAO)/1000;
     const tex = img ? new THREE.TextureLoader().load(img) : faceTex(tok, w);
     if(img) tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
     if(mr){ tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; tex.offset.x = 1; }
@@ -2151,31 +2354,77 @@ document.getElementById('changeTipoBtn').addEventListener('click', goToStep1);
 function columnHasError(i){ return false; }
 
 let rowNewIdx = -1;
+function ensureColArrays(){
+  while(state.colVar.length < state.columns.length) state.colVar.push('');
+  while(state.colChoice.length < state.columns.length) state.colChoice.push('');
+}
+function addUc(){
+  ensureColArrays();
+  state.columns.push('seccionadora', 'medicao', 'protecao');
+  state.colVar.push('', '', '');
+  state.colChoice.push('', '', 'disjuncao');
+  rowNewIdx = state.columns.length - 3;
+}
+function maybeAutoUc(idx){
+  // Multimedição: inseriu a Transição como última coluna → entra a 1ª UC.
+  if(isMultimedicao() && state.columns[idx] === 'transicao' && idx === state.columns.length - 1){
+    addUc();
+    showToast('Transição inserida: Unidade Consumidora adicionada (Seccionadora R(t) + Medição + Proteção Geral). Você pode editar ou remover.');
+    return true;
+  }
+  return false;
+}
 function renderColBuilder(){
   const list = document.getElementById('colList');
   const empty = document.getElementById('emptyCols');
   const roles = getRoles(state.tipo);
+  ensureColArrays();
+  const ucGroups = ucGroupsForRoles(state.columns, state.tipo);
+  const ucByIdx = {};
+  ucGroups.forEach(g => g.cols.forEach((ci, pos) => { ucByIdx[ci] = {n:g.n, pos, start:g.start}; }));
+  const addUcBtn = document.getElementById('addUcBtn');
+  if(addUcBtn){
+    const multi = isMultimedicao(), hasTr = state.columns.includes('transicao');
+    addUcBtn.hidden = !multi;
+    addUcBtn.disabled = !hasTr;
+    addUcBtn.title = hasTr ? 'Adiciona Seccionadora R(t) + Medição + Proteção Geral' : 'Insira primeiro a coluna Transição';
+  }
+  const hint = document.getElementById('colHint');
+  if(hint) hint.textContent = isMultimedicao()
+    ? 'Multimedição: depois da Transição entram as UCs — Seccionadora R(t)/R1(t) + Medição + Proteção Geral R/R1 ou L/L1 (sem transição).'
+    : 'Monte as colunas a partir da entrada de cabos, no sentido escolhido nas premissas.';
   list.innerHTML = '';
   if(state.columns.length===0){
     empty.style.display = 'block';
   } else {
     empty.style.display = 'none';
     state.columns.forEach((val, i) => {
+      const uc = ucByIdx[i] || null;
+      if(uc && uc.pos === 0){
+        const head = document.createElement('div');
+        head.className = 'uc-head';
+        head.innerHTML = `<b>Unidade Consumidora ${uc.n}</b> · Seccionadora R(t) + Medição + Proteção Geral`;
+        list.appendChild(head);
+      }
       const wrapper = document.createElement('div');
-      wrapper.className = 'col-wrapper' + (i === rowNewIdx ? ' row-new' : '');
+      wrapper.className = 'col-wrapper' + (uc ? ' uc' : '') + (uc && uc.pos === 2 ? ' uc-last' : '') + (i === rowNewIdx ? ' row-new' : '');
       const hasError = columnHasError(i);
       const color = roleColor(val, state.tipo);
       wrapper.innerHTML = `
         <div class="col-row${hasError?' has-error':''}">
-          <span class="col-num">Col. ${String(i+1).padStart(2,'0')}</span>
+          <span class="col-num">${uc ? 'UC' + uc.n + ' · ' + (uc.pos + 1) : 'Col. ' + String(i+1).padStart(2,'0')}</span>
           <span class="swatch-mini" style="background:${color}"></span>
           <select class="col-select" data-idx="${i}">
             ${roles.map(r => `<option value="${r.id}" ${r.id===val?'selected':''}>${r.label}</option>`).join('')}
           </select>
-          ${(() => { const o = varOptions(val), cur = state.colVar[i] || '';
+          ${uc && uc.pos === 2 ? `<select class="col-select col-choice" data-idx="${i}" aria-label="Tipo da Proteção Geral da UC ${uc.n}" title="Proteção Geral da UC: disjunção ou seccionadora (sem transição)">
+              <option value="disjuncao" ${ucChoiceAt(i)==='disjuncao'?'selected':''}>Disjunção (L/L1)</option>
+              <option value="seccionadora" ${ucChoiceAt(i)==='seccionadora'?'selected':''}>Seccionadora (R/R1)</option>
+            </select>` : ''}
+          ${(() => { const o = varOptions(val, i), cur = state.colVar[i] || '';
             return o.length > 1
-              ? `<select class="col-select col-var" data-idx="${i}" aria-label="Largura da coluna ${i+1}" title="Confirme a largura da coluna" style="flex:0 0 132px;width:132px">${o.map(x => `<option value="${x[0]}" ${x[0]===cur?'selected':''}>${x[2]} mm</option>`).join('')}</select>`
-              : `<span class="col-var-fixed" style="flex:0 0 132px;font-family:var(--mono);font-size:11.5px;color:var(--text-dim);padding:0 10px">${o[0][2]} mm</span>`; })()}
+              ? `<select class="col-select col-var" data-idx="${i}" aria-label="Largura da coluna ${i+1}" title="Confirme a largura da coluna" style="flex:0 0 132px;width:132px">${o.map(x => `<option value="${x[0]}" ${x[0]===cur?'selected':''}>${x[1]} · ${x[2]} mm</option>`).join('')}</select>`
+              : `<span class="col-var-fixed" style="flex:0 0 132px;font-family:var(--mono);font-size:11.5px;color:var(--text-dim);padding:0 10px">${o[0][1]} · ${o[0][2]} mm</span>`; })()}
           <div class="col-actions">
             <button data-action="up" data-idx="${i}" ${i===0?'disabled':''} aria-label="Mover coluna ${i+1} para cima">↑</button>
             <button data-action="down" data-idx="${i}" ${i===state.columns.length-1?'disabled':''} aria-label="Mover coluna ${i+1} para baixo">↓</button>
@@ -2187,13 +2436,24 @@ function renderColBuilder(){
     });
     rowNewIdx = -1;
   }
-  list.querySelectorAll('select.col-select:not(.col-var)').forEach(sel => {
+  list.querySelectorAll('select.col-select:not(.col-var):not(.col-choice)').forEach(sel => {
     sel.addEventListener('change', e => {
       const idx = parseInt(e.target.dataset.idx, 10);
+      ensureColArrays();
       state.columns[idx] = e.target.value;
-      if(!varOptions(e.target.value)[1]) state.colVar[idx] = '';
+      if(e.target.value !== 'protecao') state.colChoice[idx] = '';
+      else if(!state.colChoice[idx]) state.colChoice[idx] = 'disjuncao';
+      if(!varOptions(e.target.value, idx)[1]) state.colVar[idx] = '';
+      maybeAutoUc(idx);
       renderColBuilder();
       render();
+    });
+  });
+  list.querySelectorAll('select.col-choice').forEach(sel => {
+    sel.addEventListener('change', e => {
+      ensureColArrays();
+      state.colChoice[parseInt(e.target.dataset.idx, 10)] = e.target.value;
+      renderColBuilder(); render();
     });
   });
   list.querySelectorAll('select.col-var').forEach(sel => {
@@ -2208,10 +2468,10 @@ function renderColBuilder(){
       const idx = parseInt(btn.dataset.idx, 10);
       const action = btn.dataset.action;
       if(action==='remove' || action==='up' || action==='down') state.colMirror = {};
-      while(state.colVar.length < state.columns.length) state.colVar.push('');
-      if(action==='remove'){ state.columns.splice(idx,1); state.colVar.splice(idx,1); }
-      else if(action==='up' && idx>0){ [state.columns[idx-1], state.columns[idx]] = [state.columns[idx], state.columns[idx-1]]; [state.colVar[idx-1], state.colVar[idx]] = [state.colVar[idx], state.colVar[idx-1]]; }
-      else if(action==='down' && idx<state.columns.length-1){ [state.columns[idx+1], state.columns[idx]] = [state.columns[idx], state.columns[idx+1]]; [state.colVar[idx+1], state.colVar[idx]] = [state.colVar[idx], state.colVar[idx+1]]; }
+      ensureColArrays();
+      if(action==='remove'){ state.columns.splice(idx,1); state.colVar.splice(idx,1); state.colChoice.splice(idx,1); }
+      else if(action==='up' && idx>0){ [state.columns[idx-1], state.columns[idx]] = [state.columns[idx], state.columns[idx-1]]; [state.colVar[idx-1], state.colVar[idx]] = [state.colVar[idx], state.colVar[idx-1]]; [state.colChoice[idx-1], state.colChoice[idx]] = [state.colChoice[idx], state.colChoice[idx-1]]; }
+      else if(action==='down' && idx<state.columns.length-1){ [state.columns[idx+1], state.columns[idx]] = [state.columns[idx], state.columns[idx+1]]; [state.colVar[idx+1], state.colVar[idx]] = [state.colVar[idx], state.colVar[idx+1]]; [state.colChoice[idx+1], state.colChoice[idx]] = [state.colChoice[idx], state.colChoice[idx+1]]; }
       renderColBuilder();
       render();
     });
@@ -2221,8 +2481,17 @@ function renderColBuilder(){
 document.getElementById('addColBtn').addEventListener('click', () => {
   const roleIds = ROLES_BASE.map(r => r.id);
   const defaultRole = roleIds[state.columns.length % roleIds.length];
+  ensureColArrays();
   state.columns.push(state.columns.length===0 ? 'entrada' : defaultRole);
+  state.colVar.push(''); state.colChoice.push('');
   rowNewIdx = state.columns.length - 1;
+  maybeAutoUc(rowNewIdx);
+  renderColBuilder();
+  render();
+});
+document.getElementById('addUcBtn').addEventListener('click', () => {
+  if(!isMultimedicao() || !state.columns.includes('transicao')) return;
+  addUc();
   renderColBuilder();
   render();
 });
@@ -2230,11 +2499,11 @@ document.getElementById('addColBtn').addEventListener('click', () => {
 /* ---------- matching ---------- */
 function computeMatch(record){
   if(state.columns.length===0) return null;
-  const target = state.columns.map(id => roleById(id, state.tipo).matchKey);
+  const target = targetKeysState();
   const flatFuncs = flattenRecord(record, orderedSeq(record)).flatFuncs; // sempre a partir da entrada
   if(flatFuncs.length < target.length) return null;
   for(let i=0;i<target.length;i++){
-    if(flatFuncs[i] !== target[i]) return null;
+    if(!target[i].includes(flatFuncs[i])) return null;
   }
   const remaining = flatFuncs.length - target.length;
   return { exact: remaining===0, remaining };
@@ -2601,7 +2870,7 @@ document.getElementById('backToStep3Btn').addEventListener('click', () => {
 document.getElementById('restartBtn').addEventListener('click', () => {
   clearState();
   state.rede = null; state.tipo = null; state.tensao = null; state.tensaoNom = null; state.tensaoOp = null; state.ud = null; state.up = null; state.cabAc = null; state.cabDc = null; state.freq = null; state.ik = null; state.ike = null; state.ip = null; state.ipe = null; state.tk = null; state.tke = null; state.lado = null; state.inst = null; state.aux = null; state.selected = null;
-  state.columns = []; state.colVar = []; state.search = '';
+  state.columns = []; state.colVar = []; state.colChoice = []; state.search = '';
   state.pdfMeta = {cliente:'', responsavel:'', obs:''};
   state.novo = {familia:null, homologar:null};
   state.acess = acessVazio();
@@ -3224,7 +3493,7 @@ document.getElementById('pdfBtnTop').addEventListener('click', e => {
 
 document.getElementById('searchBox').addEventListener('input', e => { state.search = e.target.value.trim(); render(); });
 document.getElementById('clearBtn').addEventListener('click', () => {
-  state.columns = []; state.colVar = [];
+  state.columns = []; state.colVar = []; state.colChoice = [];
   state.search='';
   document.getElementById('searchBox').value='';
   renderColBuilder();
@@ -3234,10 +3503,10 @@ document.getElementById('clearBtn').addEventListener('click', () => {
 /* ---------- PALCO: o quadro aparece em pé conforme as colunas são adicionadas ---------- */
 state.stageFam = 'HILGRID';
 function stageToken(fam, id, i){
+  if(state.columns[i] === id) return tokenForColumn(fam, i);
   const tok = ROLE_TOKENS[fam][id];
-  if(fam !== 'SIMOSEC') return tok;
   const t = (id === 'protecao' && (state.tipo || '').startsWith('Simplificado')) ? tok.replace('L', 'R') : tok;
-  return withVar(t, state.colVar[i] || '');
+  return fam === 'SIMOSEC' ? withVar(t, state.colVar[i] || '') : t;
 }
 function renderStage(){
   const host = document.getElementById('stage'); if(!host) return;
@@ -3447,7 +3716,8 @@ function autoApplyAll(){
   const rows = autoMapPremissas(res && res.premissas);
   rows.forEach(r => { if(r.ok) r.apply(); });
   setPrem('lado', sel.lado); setPrem('inst', sel.inst || 'A'); setPrem('tipo', sel.tipo);
-  state.columns = autoRoleIds(); state.colVar = [];
+  const normAuto = normalizeUcColumns(autoRoleIds(), sel.tipo);
+  state.columns = normAuto.columns; state.colVar = []; state.colChoice = normAuto.choices;
   renderPremissas(null);
   goToStep3();
 }
@@ -3706,7 +3976,7 @@ function semiAplicarTemplate(key){
 function prefixLenKeys(record, targetKeys){
   if(!targetKeys.length) return 0;
   const flat = flattenRecord(record, orderedSeq(record)).flatFuncs;
-  let n = 0; while(n < targetKeys.length && n < flat.length && flat[n] === targetKeys[n]) n++;
+  let n = 0; while(n < targetKeys.length && n < flat.length && (Array.isArray(targetKeys[n]) ? targetKeys[n].includes(flat[n]) : flat[n] === targetKeys[n])) n++;
   return n;
 }
 function closestModelsKeys(targetKeys, okFn){
@@ -3731,7 +4001,7 @@ function diagnosticoKeysHTML(targetKeys, okFn){
 
 /* ---------- rascunho semi-automático: derivação, validação e aplicação ---------- */
 function semiRoleIds(){ return semiDraft().colunas.map(c => c.funcao).filter(id => ROLES_BASE.some(r => r.id === id)); }
-function semiMatchKeys(){ return semiRoleIds().map(id => roleById(id, null).matchKey); }
+function semiMatchKeys(){ return targetKeysForRoles(semiRoleIds(), semiTipoDerivado(), null); }
 function semiTipoDerivado(){
   const d = semiDraft(), pot = (d.prem.potKva !== '' && d.prem.potKva != null) ? Number(d.prem.potKva) : null;
   if(d.prem.pontos != null && Number(d.prem.pontos) >= 2) return 'Multimedição';
@@ -3772,7 +4042,8 @@ function semiAplicar(){
   if(tipo) setPrem('tipo', tipo);
   setPrem('lado', p.lado);
   setPrem('inst', p.inst);
-  state.columns = semiRoleIds(); state.colVar = []; state.colMirror = {};
+  const normSemi = normalizeUcColumns(semiRoleIds(), tipo);
+  state.columns = normSemi.columns; state.colVar = []; state.colChoice = normSemi.choices; state.colMirror = {};
   state.acessList = {
     reles: d.reles.map(r => Object.assign({}, r, {ansi:(r.ansi || []).slice()})),
     tps: d.tps.map(t => Object.assign({}, t)),
@@ -3790,7 +4061,7 @@ const SEMI_JSON_FUNCOES = ROLES_BASE.map(r => r.id);
 function validarPrescricaoJSON(j){
   const erros = [];
   if(!j || typeof j !== 'object' || Array.isArray(j)) return ['O arquivo não é um objeto JSON válido de prescrição.'];
-  if(j.versao != null && !['v5', 'v6', 'v7', '5', '6', '7'].includes(String(j.versao).toLowerCase())) erros.push('Versão do JSON (' + j.versao + ') diferente da esperada (v5, v6 ou v7).');
+  if(j.versao != null && !['v5', 'v6', 'v7', 'v8', '5', '6', '7', '8'].includes(String(j.versao).toLowerCase())) erros.push('Versão do JSON (' + j.versao + ') diferente da esperada (v5, v6, v7 ou v8).');
   const p = j.premissas || {};
   if(typeof p !== 'object' || Array.isArray(p)) erros.push('premissas deve ser um objeto.');
   const nomMap = {'7.2':'7,2', '12':'12', '17.5':'17,5', '24':'24,0'};
@@ -4051,7 +4322,7 @@ Regras:
 - "confianca" por coluna: "alta", "media" ou "baixa".
 - Relés: um por coluna de disjunção/proteção, com fornecedor/modelo quando legível; senão, strings vazias. "funcoes_ansi": lista de códigos ANSI como strings (ex.: ["50","51"]) quando legível, senão [].
 - TPs e TCs: relação e potência/precisão quando legíveis; senão "a definir". Se não houver TP/TC de proteção no desenho, use listas vazias.
-- "versao": "v7". "origem": identifique o desenho quando legível (ex.: número do documento e obra), senão "unifilar anexado".
+- "versao": "v8". "origem": identifique o desenho quando legível (ex.: número do documento e obra), senão "unifilar anexado".
 - "observacoes": dúvidas da leitura e dados a confirmar, em português, uma frase por dúvida.
 Esquema:
 {"versao":"v6","origem":"...","premissas":{"tensao_nominal_kv":17.5,"tensao_operacao_kv":13.8,"frequencia_hz":60,"ik_ka":16,"tk_s":1,"potencia_transformador_kva":null,"pontos_medicao":2,"lado_entrada":"esquerda","instalacao":"abrigada"},"colunas":[{"funcao":"entrada","tag":"CS1.1","descricao":"Conexão concessionária","confianca":"alta","duvidas":""}],"acessorios":{"reles":[{"fornecedor":"","modelo":"","referencia":"","funcoes_ansi":[],"coluna":2}],"tps":[{"fornecedor":"","modelo":"","potencia":"","relacao":""}],"tcs":[{"fornecedor":"","modelo":"","precisao":"","relacao":""}]},"observacoes":"..."}`;
@@ -4315,7 +4586,7 @@ function renderSemi(){
       <div class="semi-sec">
         <p class="semi-sec-t">Importar prescrição JSON (lida no chat ou pelo Gemini)</p>
         <label class="auto-drop" id="semiImportDrop" style="padding:16px">
-          <b>Escolher arquivo .json</b><span>ou arraste o arquivo aqui</span><small>Esquema v5/v6/v7: premissas, colunas, acessórios (reles/tps/tcs) e observacoes. Importar só pré-preenche — não aplica direto.</small>
+          <b>Escolher arquivo .json</b><span>ou arraste o arquivo aqui</span><small>Esquema v5/v6/v7/v8: premissas, colunas, acessórios (reles/tps/tcs) e observacoes. Importar só pré-preenche — não aplica direto.</small>
           <input type="file" id="semiImportFile" accept="application/json,.json" style="display:none">
         </label>
         ${d.erroImport ? `<p class="semi-err" role="alert">⚠ ${escHtml(d.erroImport)}</p>` : ''}
@@ -4549,10 +4820,10 @@ function docHeroHTML(record, fam, tituloDoc){
 }
 function docComposicaoRows(record){
   const d = dimsOf(record);
-  return physCols(record).map((tok, i) => {
-    const funcs = tokFuncs(tok);
+  return assemblyOf(record).map((c, i) => {
+    const funcs = c.funcs;
     const chips = funcs.map(f => `<span class="doc-func" style="color:${funcColor(f)};border-color:${funcColor(f)}">${escHtml(funcLabel(f))}</span>`).join(' ');
-    return {tok, funcs, chips, mm: d.cols[i] ? d.cols[i].mm : null};
+    return {tok: (c.uc ? 'UC' + c.uc.n + ' · ' : '') + dispCol(c), funcs, chips, mm: d.cols[i] ? d.cols[i].mm : null};
   });
 }
 function docFichaComercialHTML(record){
@@ -4629,7 +4900,7 @@ function resumoComercialHTML(record){
   return `<div class="doc-wrap">
     <div class="doc-topbar">
       <div class="doc-brand"><b>Carmehil</b> <i>·</i> Configurador de Quadros MT — Resumo Comercial</div>
-      <span class="doc-tag">v7 · gerado da prescrição</span>
+      <span class="doc-tag">v8 · gerado da prescrição</span>
     </div>
     <div class="doc-grid">
       <div class="doc-col">
@@ -4679,10 +4950,10 @@ function acessItens(){
 }
 function bomItens(record){
   const d = dimsOf(record);
-  const itens = physCols(record).map((tok, i) => {
-    const funcs = tokFuncs(tok);
-    return {item:i + 1, key:'col-' + (i + 1), codigo:dispTok(tok),
-      descricao:'Coluna ' + (funcs.map(funcLabel).join(' + ') || tok),
+  const itens = assemblyOf(record).map((c, i) => {
+    const tok = dispCol(c), funcs = c.funcs;
+    return {item:i + 1, key:'col-' + (i + 1), codigo:(c.uc ? 'UC' + c.uc.n + ' · ' : '') + tok,
+      descricao:'Coluna ' + (c.uc ? 'da UC ' + c.uc.n + ' — ' : '') + (funcs.map(funcLabel).join(' + ') || tok),
       funcao: funcs.map(funcLabel).join(' + ') || '',
       largura_mm: d.cols[i] ? d.cols[i].mm : null,
       quantidade:1, unidade:'un', status:'catalogo', detalhe:''};
@@ -4833,7 +5104,7 @@ function bomHTML(record){
   return `<div class="doc-wrap">
     <div class="doc-topbar">
       <div class="doc-brand"><b>Carmehil</b> <i>·</i> Configurador de Quadros MT — Lista de Materiais · Orçamentos</div>
-      <span class="doc-tag">v7 · gerado da prescrição</span>
+      <span class="doc-tag">v8 · gerado da prescrição</span>
     </div>
     <div class="doc-grid">
       <div class="doc-col">
