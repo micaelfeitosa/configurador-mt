@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#12161B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Configurador de Quadros MT — Carmehil · v9</title>
+<title>Configurador de Quadros MT — Carmehil · v10</title>
 <style>
   :root{
     --bg:#12161B;
@@ -1050,6 +1050,7 @@ const state = {
   orcamento:{precos:{}, prazos:{}}, // v4: preços/prazos digitados na lista de materiais; persistem com o rascunho (chaves estáveis: col-1, rele-1, tp-1, tc-1)
   acessList:{reles:[], tps:[], tcs:[]}, // v5: acessórios em lista (vários relés/TPs/TCs, com ids estáveis)
   semi:null, // v5: rascunho do painel semi-automático (premissas, colunas, acessórios; anexos ficam só na sessão)
+  aflr:'350', // v10: altura extra da AFLR (duto superior posterior): '350' | '550' mm
   modo:null, // v5: 'manual' | 'semi' | null (nenhum modo escolhido ainda — mostra o seletor)
   novo:{familia:null, homologar:null},          // novo conjunto fora do catálogo (etapa 4)
   acess:{rele:{on:null,forn:'',modelo:'',ref:'',outro:false}, tp:{on:null,forn:'',modelo:'',outro:false,pot:'',rel:''}, tc:{on:null,forn:'',modelo:'',outro:false,prec:'',rel:''}}, // acessórios informados pelo usuário
@@ -1093,7 +1094,7 @@ function restoreState(){
     if(Array.isArray(salvo.colVar)) state.colVar = salvo.colVar.slice(0, state.columns.length);
     if(Array.isArray(salvo.colChoice)) state.colChoice = salvo.colChoice.slice(0, state.columns.length).map(v => v === 'seccionadora' ? 'seccionadora' : (v === 'disjuncao' ? 'disjuncao' : ''));
     if(salvo.colMirror && typeof salvo.colMirror === 'object') state.colMirror = salvo.colMirror;
-    ['tipo','tensaoNom','tensaoOp','ud','up','cabAc','cabDc','freq','ik','ike','ip','ipe','tk','tke','lado','inst','rede','aux'].forEach(k => {
+    ['tipo','tensaoNom','tensaoOp','ud','up','cabAc','cabDc','freq','ik','ike','ip','ipe','tk','tke','lado','inst','rede','aux','aflr'].forEach(k => {
       if(typeof salvo[k] === 'string' || salvo[k] === null) state[k] = salvo[k];
     });
     if(typeof salvo.search === 'string') state.search = salvo.search;
@@ -1795,7 +1796,14 @@ function dimsOf(record){
   const cols = physCols(record).map(t => { const w = DIM_W[dimKey(record.familia, t)]; return {mm: w || DIM_L_PADRAO, est: !w}; });
   return {cols, total: cols.reduce((a, c) => a + c.mm, 0), est: cols.some(c => c.est)};
 }
-function dimsTxt(record){ const d = dimsOf(record); return `${d.total} × ${famDim(record.familia).p} × ${famDim(record.familia).a} mm${d.est ? ' *' : ''}`; }
+/* v10: AFLR — duto de alívio no topo posterior, altura EXTRA além da coluna
+   (350 ou 550 mm; fotos do T+L1 físico: 350 → 1750+350=2100 mm).
+   Aplicado por ora à Simosec; Hilgrid/Carcub (2075 mm) aguardam confirmação. */
+const AFLR_OPCOES = [{key:'350',name:'350 mm',desc:'Altura extra da AFLR sobre o conjunto'},{key:'550',name:'550 mm',desc:'Altura extra da AFLR sobre o conjunto'}];
+function aflrMm(record){ return record && record.familia === 'SIMOSEC' ? (state.aflr === '550' ? 550 : 350) : 0; }
+function alturaTotalMm(record){ return famDim(record.familia).a + aflrMm(record); }
+function dimsTxt(record){ const d = dimsOf(record), af = aflrMm(record);
+  return `${d.total} × ${famDim(record.familia).p} × ${alturaTotalMm(record)} mm${af ? ' (coluna ' + famDim(record.familia).a + ' + AFLR ' + af + ')' : ''}${d.est ? ' *' : ''}`; }
 let _v3dStop = null;
 function mount3D(host, record){
   if(_v3dStop){ _v3dStop(); _v3dStop = null; }
@@ -1838,10 +1846,32 @@ function mount3D(host, record){
     m.position.set(x0 + w/2, H*kk/2, 0); sc.add(m); x0 += w;
     dim([xx,.01,D/2+.18], [xx+w,.01,D/2+.18], (mmv || DIM_L_PADRAO) + ' mm' + (mmv ? '' : '*')); xx += w;
   });
+  // v10: AFLR — duto contínuo no topo posterior (profundidade estimada das fotos: 350 mm), tela voltada ao canal
+  const AF = aflrMm(record)/1000, HT = H + AF;
+  if(AF > 0){
+    const ductD = Math.min(.35, D*.4);
+    const meshC = document.createElement('canvas'); meshC.width = 256; meshC.height = 128;
+    const mx = meshC.getContext('2d'); mx.fillStyle = '#6d767f'; mx.fillRect(0,0,256,128);
+    mx.strokeStyle = 'rgba(30,36,42,.55)'; mx.lineWidth = 1;
+    for(let i = 0; i <= 256; i += 6){ mx.beginPath(); mx.moveTo(i,0); mx.lineTo(i,128); mx.stroke(); }
+    for(let j = 0; j <= 128; j += 6){ mx.beginPath(); mx.moveTo(0,j); mx.lineTo(256,j); mx.stroke(); }
+    const meshT = new THREE.CanvasTexture(meshC); meshT.encoding = THREE.sRGBEncoding;
+    meshT.wrapS = THREE.RepeatWrapping; meshT.repeat.x = Math.max(1, Math.round(TW/.5));
+    const meshM = new THREE.MeshStandardMaterial({map:meshT, roughness:.7, metalness:.3});
+    const duct = new THREE.Mesh(new THREE.BoxGeometry(TW-.004, AF, ductD), [side, side, top, top, meshM, side]);
+    duct.position.set(0, H + AF/2, -D/2 + ductD/2); sc.add(duct);
+    // juntas da tampa do duto por coluna
+    let jx = -TW/2;
+    _parts.forEach(({baseTok}) => { const w = (DIM_W[dimKey(record.familia, baseTok)] || DIM_L_PADRAO)/1000; jx += w;
+      if(jx < TW/2 - .001){ const jl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(
+        [new THREE.Vector3(jx, H + AF + .001, -D/2), new THREE.Vector3(jx, H + AF + .001, -D/2 + ductD)]),
+        new THREE.LineBasicMaterial({color:0x5a646e})); sc.add(jl); } });
+    dim([TW/2+.18,H,-D/2], [TW/2+.18,HT,-D/2], 'AFLR ' + aflrMm(record) + ' mm');
+  }
   dim([-TW/2,.01,D/2+.5], [TW/2,.01,D/2+.5], dm.total + ' mm (total)' + (dm.est ? '*' : ''));
-  dim([-TW/2-.18,0,D/2], [-TW/2-.18,H,D/2], FD.a + ' mm');
+  dim([-TW/2-.18,0,D/2], [-TW/2-.18,HT,D/2], alturaTotalMm(record) + ' mm');
   dim([TW/2+.18,.01,-D/2], [TW/2+.18,.01,D/2], FD.p + ' mm');
-  const T = new THREE.Vector3(0, H/2, 0), R0 = Math.max(6, TW*1.7 + 4);
+  const T = new THREE.Vector3(0, HT/2, 0), R0 = Math.max(6, TW*1.7 + 4, HT*2.6);
   let th = .6, ph = 1.2, rad = R0, tth = th, tph = ph, trad = rad;
   const views = {f:[0,Math.PI/2,R0], i:[.6,1.2,R0], l:[Math.PI/2,Math.PI/2,R0], p:[0,.02,R0]};
   host.querySelectorAll('.v3d-bar button').forEach(b => b.onclick = () => { [tth, tph, trad] = views[b.dataset.v]; });
@@ -2185,6 +2215,7 @@ const PREM_GROUPS = [
   {id:'lado', t:'Lado da entrada',     subs:[{k:'lado', o:LADOS}]},
   {id:'inst', t:'Instalação do cubículo', subs:[{k:'inst', o:INSTS}]},
   {id:'rede', t:'Fornecimento da concessionária', subs:[{k:'rede', o:REDES}]},
+  {id:'aflr', t:'AFLR — altura extra do duto superior', subs:[{k:'aflr', o:AFLR_OPCOES}]},
 ];
 /* Características do produto por família. As premissas já cadastradas (Etapa 1) correspondem à família Simosec; Hilgrid e Carcub
    compartilham a tabela abaixo, por classe de tensão máxima (kV). */
@@ -4120,7 +4151,7 @@ const SEMI_JSON_FUNCOES = ROLES_BASE.map(r => r.id);
 function validarPrescricaoJSON(j){
   const erros = [];
   if(!j || typeof j !== 'object' || Array.isArray(j)) return ['O arquivo não é um objeto JSON válido de prescrição.'];
-  if(j.versao != null && !['v5', 'v6', 'v7', 'v8', 'v9', '5', '6', '7', '8', '9'].includes(String(j.versao).toLowerCase())) erros.push('Versão do JSON (' + j.versao + ') diferente da esperada (v5, v6, v7, v8 ou v9).');
+  if(j.versao != null && !['v5', 'v6', 'v7', 'v8', 'v9', 'v10', '5', '6', '7', '8', '9', '10'].includes(String(j.versao).toLowerCase())) erros.push('Versão do JSON (' + j.versao + ') diferente da esperada (v5 a v10).');
   const p = j.premissas || {};
   if(typeof p !== 'object' || Array.isArray(p)) erros.push('premissas deve ser um objeto.');
   const nomMap = {'7.2':'7,2', '12':'12', '17.5':'17,5', '24':'24,0'};
@@ -4381,7 +4412,7 @@ Regras:
 - "confianca" por coluna: "alta", "media" ou "baixa".
 - Relés: um por coluna de disjunção/proteção, com fornecedor/modelo quando legível; senão, strings vazias. "funcoes_ansi": lista de códigos ANSI como strings (ex.: ["50","51"]) quando legível, senão [].
 - TPs e TCs: relação e potência/precisão quando legíveis; senão "a definir". Se não houver TP/TC de proteção no desenho, use listas vazias.
-- "versao": "v9". "origem": identifique o desenho quando legível (ex.: número do documento e obra), senão "unifilar anexado".
+- "versao": "v10". "origem": identifique o desenho quando legível (ex.: número do documento e obra), senão "unifilar anexado".
 - "observacoes": dúvidas da leitura e dados a confirmar, em português, uma frase por dúvida.
 Esquema:
 {"versao":"v6","origem":"...","premissas":{"tensao_nominal_kv":17.5,"tensao_operacao_kv":13.8,"frequencia_hz":60,"ik_ka":16,"tk_s":1,"potencia_transformador_kva":null,"pontos_medicao":2,"lado_entrada":"esquerda","instalacao":"abrigada"},"colunas":[{"funcao":"entrada","tag":"CS1.1","descricao":"Conexão concessionária","confianca":"alta","duvidas":""}],"acessorios":{"reles":[{"fornecedor":"","modelo":"","referencia":"","funcoes_ansi":[],"coluna":2}],"tps":[{"fornecedor":"","modelo":"","potencia":"","relacao":""}],"tcs":[{"fornecedor":"","modelo":"","precisao":"","relacao":""}]},"observacoes":"..."}`;
@@ -4645,7 +4676,7 @@ function renderSemi(){
       <div class="semi-sec">
         <p class="semi-sec-t">Importar prescrição JSON (lida no chat ou pelo Gemini)</p>
         <label class="auto-drop" id="semiImportDrop" style="padding:16px">
-          <b>Escolher arquivo .json</b><span>ou arraste o arquivo aqui</span><small>Esquema v5/v6/v7/v8/v9: premissas, colunas, acessórios (reles/tps/tcs) e observacoes. Importar só pré-preenche — não aplica direto.</small>
+          <b>Escolher arquivo .json</b><span>ou arraste o arquivo aqui</span><small>Esquema v5 a v10: premissas, colunas, acessórios (reles/tps/tcs) e observacoes. Importar só pré-preenche — não aplica direto.</small>
           <input type="file" id="semiImportFile" accept="application/json,.json" style="display:none">
         </label>
         ${d.erroImport ? `<p class="semi-err" role="alert">⚠ ${escHtml(d.erroImport)}</p>` : ''}
@@ -4959,7 +4990,7 @@ function resumoComercialHTML(record){
   return `<div class="doc-wrap">
     <div class="doc-topbar">
       <div class="doc-brand"><b>Carmehil</b> <i>·</i> Configurador de Quadros MT — Resumo Comercial</div>
-      <span class="doc-tag">v9 · gerado da prescrição</span>
+      <span class="doc-tag">v10 · gerado da prescrição</span>
     </div>
     <div class="doc-grid">
       <div class="doc-col">
@@ -5028,7 +5059,7 @@ function bomItens(record){
 }
 function bomVolumeM3(record){
   const d = dimsOf(record), fd = famDim(record.familia);
-  return (d.total / 1000) * (fd.p / 1000) * (fd.a / 1000);
+  return (d.total / 1000) * (fd.p / 1000) * (alturaTotalMm(record) / 1000);
 }
 function fmtBRL(n){ return n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); }
 function orcPreco(item){
@@ -5060,7 +5091,7 @@ function bomMeta(record){
     familia: fam.label, modelo: record.modelo, codigo_enel: finalCode(record),
     configuracao: record.config,
     homologacao: (st ? st.label : 'Status não cadastrado') + (h.nota ? ' ' + h.nota : ''),
-    dimensoes_mm: {largura_total: d.total, profundidade: fd.p, altura: fd.a},
+    dimensoes_mm: {largura_total: d.total, profundidade: fd.p, altura: alturaTotalMm(record), altura_coluna: fd.a, aflr_mm: aflrMm(record)},
     volume_m3: Math.round(bomVolumeM3(record) * 100) / 100,
     catalogo: DOC_CATALOGO
   };
@@ -5163,7 +5194,7 @@ function bomHTML(record){
   return `<div class="doc-wrap">
     <div class="doc-topbar">
       <div class="doc-brand"><b>Carmehil</b> <i>·</i> Configurador de Quadros MT — Lista de Materiais · Orçamentos</div>
-      <span class="doc-tag">v9 · gerado da prescrição</span>
+      <span class="doc-tag">v10 · gerado da prescrição</span>
     </div>
     <div class="doc-grid">
       <div class="doc-col">
