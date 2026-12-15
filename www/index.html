@@ -1877,10 +1877,12 @@ function mount3D(host, record){
     });
   }
   if(AF > 0){
-    // fechamentos laterais acompanham a altura total do conjunto
+    // fechamentos laterais: AFLR acompanha a altura total; AFL só a altura
+    // da coluna, sem o acréscimo da caixa BT (Micael, 2026-12-15)
+    const wallH = state.iac === 'AFL' ? H : HT;
     [-TW/2 + .01, TW/2 - .01].forEach(sx => {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(.02, HT, D), [side, side, top, top, side, side]);
-      wall.position.set(sx, HT/2, 0); sc.add(wall);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(.02, wallH, D), [side, side, top, top, side, side]);
+      wall.position.set(sx, wallH/2, 0); sc.add(wall);
     });
   }
   if(AF > 0 && state.iac !== 'AFL'){
