@@ -1854,18 +1854,19 @@ function mount3D(host, record){
     // Caixa BT só nas colunas L/L1/L(t)/L1(t); as demais levam só tampa de
     // proteção no topo frontal. Canal superior fica aberto (fotos reais).
     const lvD = Math.min(.28, D*.3);
+    const frontMat = new THREE.MeshStandardMaterial({color:0xd9d6cd, roughness:.5, metalness:.1}); // mesma coloração do frontal da coluna
     let lx = -TW/2;
     _parts.forEach(({baseTok}) => {
       const w = (DIM_W[dimKey(record.familia, baseTok)] || DIM_L_PADRAO)/1000;
       const code = baseTok.replace(/\(t\)/i, '').trim().toUpperCase();
       if(code === 'L' || code === 'L1'){
-        const lv = new THREE.Mesh(new THREE.BoxGeometry(w-.004, AF, lvD), [side, side, top, top, side, side]);
+        const lv = new THREE.Mesh(new THREE.BoxGeometry(w-.004, AF, lvD), [side, side, top, top, frontMat, side]);
         lv.position.set(lx + w/2, H + AF/2, D/2 - lvD/2); sc.add(lv);
       } else {
         // tampa de proteção: painel frontal até a altura total + placa
         // horizontal sobre o canal no nível do topo da coluna (o "buraco"
         // fica só em cima, entre a tampa frontal e o duto posterior)
-        const cover = new THREE.Mesh(new THREE.BoxGeometry(w-.004, AF, .03), [side, side, top, top, side, side]);
+        const cover = new THREE.Mesh(new THREE.BoxGeometry(w-.004, AF, .03), [side, side, top, top, frontMat, side]);
         cover.position.set(lx + w/2, H + AF/2, D/2 - .015); sc.add(cover);
         const ductD1 = state.iac !== 'AFL' ? Math.min(.35, D*.4) : 0;
         const plateD = Math.max(.05, D - ductD1 - .03);
