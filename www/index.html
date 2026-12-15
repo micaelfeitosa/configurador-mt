@@ -1862,12 +1862,24 @@ function mount3D(host, record){
         const lv = new THREE.Mesh(new THREE.BoxGeometry(w-.004, AF, lvD), [side, side, top, top, side, side]);
         lv.position.set(lx + w/2, H + AF/2, D/2 - lvD/2); sc.add(lv);
       } else {
+        // tampa de proteção: painel frontal até a altura total + placa
+        // horizontal sobre o canal no nível do topo da coluna (o "buraco"
+        // fica só em cima, entre a tampa frontal e o duto posterior)
         const cover = new THREE.Mesh(new THREE.BoxGeometry(w-.004, AF, .03), [side, side, top, top, side, side]);
         cover.position.set(lx + w/2, H + AF/2, D/2 - .015); sc.add(cover);
-        const lid = new THREE.Mesh(new THREE.BoxGeometry(w-.004, .02, lvD), [side, side, top, top, side, side]);
-        lid.position.set(lx + w/2, HT - .01, D/2 - lvD/2); sc.add(lid);
+        const ductD1 = state.iac !== 'AFL' ? Math.min(.35, D*.4) : 0;
+        const plateD = Math.max(.05, D - ductD1 - .03);
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(w-.004, .02, plateD), [side, side, top, top, side, side]);
+        plate.position.set(lx + w/2, H + .01, -D/2 + ductD1 + plateD/2); sc.add(plate);
       }
       lx += w;
+    });
+  }
+  if(AF > 0){
+    // fechamentos laterais acompanham a altura total do conjunto
+    [-TW/2 + .01, TW/2 - .01].forEach(sx => {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(.02, HT, D), [side, side, top, top, side, side]);
+      wall.position.set(sx, HT/2, 0); sc.add(wall);
     });
   }
   if(AF > 0 && state.iac !== 'AFL'){
