@@ -1851,16 +1851,24 @@ function mount3D(host, record){
   // v10: AFLR — duto contínuo no topo posterior (profundidade estimada das fotos: 350 mm), tela voltada ao canal
   const AF = caixaBtMm(record)/1000, HT = H + AF;
   if(AF > 0){
-    // caixa de baixa tensão no topo frontal (prints 3D: caixa BT 350/550 sobre a coluna)
+    // Caixa BT só nas colunas L/L1/L(t)/L1(t); as demais levam só tampa de
+    // proteção no topo frontal. Canal superior fica aberto (fotos reais).
     const lvD = Math.min(.28, D*.3);
-    const lv = new THREE.Mesh(new THREE.BoxGeometry(TW-.004, AF, lvD), [side, side, top, top, side, side]);
-    lv.position.set(0, H + AF/2, D/2 - lvD/2); sc.add(lv);
-    if(state.iac !== 'AFL'){
-      // placa superior ligando o duto posterior à caixa BT, sobre o canal
-      const ductD0 = Math.min(.35, D*.4);
-      const bridge = new THREE.Mesh(new THREE.BoxGeometry(TW-.004, .02, Math.max(.05, D - ductD0 - lvD)), [side, side, top, top, side, side]);
-      bridge.position.set(0, HT - .01, -D/2 + ductD0 + Math.max(.05, D - ductD0 - lvD)/2); sc.add(bridge);
-    }
+    let lx = -TW/2;
+    _parts.forEach(({baseTok}) => {
+      const w = (DIM_W[dimKey(record.familia, baseTok)] || DIM_L_PADRAO)/1000;
+      const code = baseTok.replace(/\(t\)/i, '').trim().toUpperCase();
+      if(code === 'L' || code === 'L1'){
+        const lv = new THREE.Mesh(new THREE.BoxGeometry(w-.004, AF, lvD), [side, side, top, top, side, side]);
+        lv.position.set(lx + w/2, H + AF/2, D/2 - lvD/2); sc.add(lv);
+      } else {
+        const cover = new THREE.Mesh(new THREE.BoxGeometry(w-.004, AF, .03), [side, side, top, top, side, side]);
+        cover.position.set(lx + w/2, H + AF/2, D/2 - .015); sc.add(cover);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(w-.004, .02, lvD), [side, side, top, top, side, side]);
+        lid.position.set(lx + w/2, HT - .01, D/2 - lvD/2); sc.add(lid);
+      }
+      lx += w;
+    });
   }
   if(AF > 0 && state.iac !== 'AFL'){
     const ductD = Math.min(.35, D*.4);
