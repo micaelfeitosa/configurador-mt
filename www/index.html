@@ -1889,24 +1889,8 @@ function mount3D(host, record){
   const _parts = assemblyOf(record).map(c => ({tok: dispCol(c), baseTok: c.tok, mr: c.mir, img: c.media.externa}));
   _parts.forEach(({tok, baseTok, mr, img}) => {
     const mmv = DIM_W[dimKey(record.familia, baseTok)], w = (mmv || DIM_L_PADRAO)/1000;
-    let tex = img ? new THREE.TextureLoader().load(img) : faceTex(tok, w);
+    const tex = img ? new THREE.TextureLoader().load(img) : faceTex(tok, w);
     if(img) tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
-    // com caixa BT, o relé sai do frontal da coluna L e fica só na caixa BT
-    const _code = baseTok.replace(/\(t\)/i, '').trim().toUpperCase();
-    if(img && record.familia === 'SIMOSEC' && (_code === 'L' || _code === 'L1') && caixaBtMm(record) > 0){
-      const cvs = document.createElement('canvas'); cvs.width = 116; cvs.height = 269;
-      const g0 = cvs.getContext('2d'); g0.fillStyle = '#d7d8d1'; g0.fillRect(0,0,116,269);
-      tex = new THREE.CanvasTexture(cvs); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
-      const im = new Image();
-      im.onload = () => {
-        cvs.width = im.width; cvs.height = im.height;
-        const gx = cvs.getContext('2d'); gx.drawImage(im, 0, 0);
-        gx.fillStyle = '#d7d8d1';
-        gx.fillRect(im.width*.165, im.height*.055, im.width*.155, im.height*.155);
-        tex.needsUpdate = true;
-      };
-      im.src = img;
-    }
     if(mr){ tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; tex.offset.x = 1; }
     const kk = scaleK(record, img);
     const front = new THREE.MeshStandardMaterial({map:tex, roughness:.5, metalness:.1});
