@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#12161B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Configurador de Quadros MT — Carmehil · v8</title>
+<title>Configurador de Quadros MT — Carmehil · v9</title>
 <style>
   :root{
     --bg:#12161B;
@@ -1380,7 +1380,26 @@ function ucGroupsForRoles(columns, tipo){
     groups.push({n: groups.length + 1, start: i, cols: [i, i + 1, i + 2]});
     i += 3;
   }
-  return groups;
+  if(groups.length) return groups;
+  // Entrada pela direita (modelos espelhados do catálogo, ex.: Simosec M25,
+  // Hilgrid M5): as UCs ficam ANTES da Transição. O trio pode estar na mesma
+  // orientação (Seccionadora + Medição + Proteção) ou invertido
+  // (Proteção + Medição + Seccionadora, ex.: Hilgrid/Carcub B7); um T
+  // auxiliar pode ficar entre a última UC e a Transição.
+  const isPg = id => id === 'protecao' || id === 'disjuncao';
+  let end = tr - 1, auxSkipped = false;
+  const rev = [];
+  while(end >= 2){
+    if(columns[end] === 'seccionadora-fusivel' && rev.length === 0 && !auxSkipped){ auxSkipped = true; end--; continue; } // T auxiliar junto à Transição
+    if(columns[end-2] === 'seccionadora' && columns[end-1] === 'medicao' && isPg(columns[end])){
+      rev.push([end-2, end-1, end]); end -= 3; continue;
+    }
+    if(isPg(columns[end-2]) && columns[end-1] === 'medicao' && columns[end] === 'seccionadora'){
+      rev.push([end, end-1, end-2]); end -= 3; continue;
+    }
+    break;
+  }
+  return rev.reverse().map((cols, k) => ({n: k + 1, start: Math.min(...cols), cols}));
 }
 function ucContextForRoles(columns, tipo, idx){
   for(const g of ucGroupsForRoles(columns, tipo)){
@@ -1415,13 +1434,29 @@ function normalizeUcColumns(columns, tipo){
   });
   return {columns: cols, choices};
 }
+// Regra (Micael, 2026-12-10): a Proteção Geral ganha o sufixo (t) quando a
+// coluna vizinha é uma Transição — Simplificado R/R1 -> R(t)/R1(t);
+// Convencional/Multimedição L/L1 -> L(t)/L1(t). Sem Transição vizinha, fica
+// R/R1 ou L/L1 (imagem e sinótico da coluna sem transição).
+// VARIANTE B (preparada 2026-12-12, aguardando a escolha A/B de Micael): na
+// Simosec, a Proteção Geral também ganha o (t) quando a coluna seguinte é a
+// Medição, como nos 8 modelos do catálogo fora da Multimedição (Simplificado
+// M5/M6/MB/MC = K R(t)-M ...; Convencional M11/M12/M17/M18 = K L(t)-M ...).
+// Hilgrid/Carcub não têm esse caso no catálogo (nunca CL(t)-CM), então a
+// regra da Medição vale só para a Simosec; sem família (rótulos de largura,
+// que já usam a notação Simosec L/L1), vale a leitura Simosec.
+function pgGanhaT(idx, fam){
+  if(state.columns[idx - 1] === 'transicao' || state.columns[idx + 1] === 'transicao') return true;
+  return fam !== 'HILGRID' && fam !== 'CARCUB' && state.columns[idx + 1] === 'medicao';
+}
 function tokenForColumn(fam, idx){
   const id = state.columns[idx], pre = fam === 'SIMOSEC' ? '' : 'C', v = state.colVar[idx] || '';
   const uc = ucContextAt(idx);
   if(uc && uc.pos === 0) return pre + 'R' + v + '(t)';                       // R(t)/R1(t) — imagem da PG do Simplificado
   if(uc && uc.pos === 2) return pre + (ucChoiceAt(idx) === 'seccionadora' ? 'R' : 'L') + v; // PG da UC, sem (t)
   const t = ROLE_TOKENS[fam][id];
-  const t2 = (id === 'protecao' && (state.tipo || '').startsWith('Simplificado')) ? t.replace('L', 'R') : t;
+  let t2 = (id === 'protecao' && (state.tipo || '').startsWith('Simplificado')) ? t.replace('L', 'R') : t;
+  if(id === 'protecao' && !pgGanhaT(idx, fam)) t2 = t2.replace('(t)', '');
   return withVar(t2, v);
 }
 function funcForColumn(idx){
@@ -1432,7 +1467,7 @@ function funcForColumn(idx){
 }
 function varOptions(id, idx){
   const uc = (idx != null) ? ucContextAt(idx) : null;
-  let L = roleLetter(id), sfx = id === 'protecao' ? '(t)' : '';
+  let L = roleLetter(id), sfx = (id === 'protecao' && idx != null && pgGanhaT(idx)) ? '(t)' : '';
   if(uc && uc.pos === 0){ L = 'R'; sfx = '(t)'; }
   if(uc && uc.pos === 2){ L = ucChoiceAt(idx) === 'seccionadora' ? 'R' : 'L'; sfx = ''; }
   const o = [['', L + sfx, DIM_BASE[L]]];
@@ -1441,11 +1476,13 @@ function varOptions(id, idx){
 }
 function withVar(t, v){ return v ? t.replace(/^(C?[A-Z])/, '$1' + v) : t; }
 // Proteção Geral (disjunção/seccionadora) vizinha de uma Transição vira coluna combinada: L(t)-H, H-L(t), CR(t)-CH...
+// Variante B: na Simosec, PG(t) seguida de Medição também combina: R(t)-M, L(t)-M (catálogo M5/M11...).
 function mergeCombined(raw){
-  const isTr = t => TOKEN_MAP[baseCode(t)] === 'Transicao', isPg = t => /\(t\)/i.test(t), out = [];
+  const isTr = t => TOKEN_MAP[baseCode(t)] === 'Transicao', isPg = t => /\(t\)/i.test(t),
+        isMedSim = t => /^M1?$/.test(t), out = [];
   for(let i = 0; i < raw.length; i++){
     const t = raw[i], n = raw[i+1];
-    if(n && ((isPg(t) && isTr(n)) || (isTr(t) && isPg(n)))){ out.push(t + '-' + n); i++; }
+    if(n && ((isPg(t) && isTr(n)) || (isTr(t) && isPg(n)) || (isPg(t) && isMedSim(n)))){ out.push(t + '-' + n); i++; }
     else out.push(t);
   }
   return out;
@@ -1521,17 +1558,34 @@ function recordUcContexts(cols){
   const ctx = {};
   const tr = cols.findIndex(c => baseTok(c.tok) === 'H');
   if(tr < 0) return ctx;
-  const isTriplet = j => cols[j] && cols[j+1] && cols[j+2] &&
-    baseTok(cols[j].tok) === 'R' && baseTok(cols[j+1].tok) === 'M' &&
-    ['L','R','T'].includes(baseTok(cols[j+2].tok));
+  const bt = j => cols[j] ? baseTok(cols[j].tok) : '';
+  const isTriplet = j => bt(j) === 'R' && bt(j+1) === 'M' && ['L','R','T'].includes(bt(j+2));
   let i = tr + 1, n = 0;
   while(i < cols.length){
-    if(baseTok(cols[i].tok) === 'T' && isTriplet(i + 1)){ i++; continue; } // T auxiliar
+    if(bt(i) === 'T' && isTriplet(i + 1)){ i++; continue; } // T auxiliar
     if(!isTriplet(i)) break;
     n++;
     [0,1,2].forEach(pos => { ctx[i + pos] = {n, pos}; });
     i += 3;
   }
+  if(n) return ctx;
+  // Entrada pela direita: UCs antes da Transição (Simosec M25-M2A,
+  // Hilgrid/Carcub M5-M8 na mesma orientação; B7 com o trio invertido).
+  let end = tr - 1, auxSkipped = false;
+  const rev = [];
+  while(end >= 2){
+    if(bt(end-2) === 'R' && bt(end-1) === 'M' && ['L','R','T'].includes(bt(end))){
+      rev.push([end-2, end-1, end]); end -= 3; continue;
+    }
+    if(['L','R','T'].includes(bt(end-2)) && bt(end-1) === 'M' && bt(end) === 'R'){
+      rev.push([end, end-1, end-2]); end -= 3; continue;
+    }
+    // T auxiliar junto à Transição — só pula se o trio não fechou, porque a
+    // Proteção Geral da UC também pode ser T (ex.: Hilgrid M6, Simosec M26).
+    if(bt(end) === 'T' && rev.length === 0 && !auxSkipped){ auxSkipped = true; end--; continue; }
+    break;
+  }
+  rev.reverse().forEach((g, k) => g.forEach((idx, pos) => { ctx[idx] = {n: k + 1, pos}; }));
   return ctx;
 }
 function sinMultSVG(record, c){
@@ -1569,8 +1623,8 @@ function sinMultSVG(record, c){
     earth(x + 10, y1 + 24); line(x, y1 + 48, x, y2);
   };
   // barramento superior: contínuo; trecho tracejado entre Proteção Geral e Transição
-  if(kind === 'protecao-geral'){ line(0, yTop, cx, yTop); line(cx, yTop, W, yTop, true); }
-  else if(kind === 'transicao'){ line(0, yTop, cx, yTop, true); line(cx, yTop, W, yTop); }
+  if(kind === 'protecao-geral'){ line(0, yTop, cx, yTop, !!c.mirMult); line(cx, yTop, W, yTop, !c.mirMult); }
+  else if(kind === 'transicao'){ line(0, yTop, cx, yTop, !c.mirMult); line(cx, yTop, W, yTop, !!c.mirMult); }
   else line(0, yTop, W, yTop);
   const lowerBus = ['protecao-geral','transicao','uc-seccionadora','uc-medicao'].includes(kind);
   if(lowerBus) line(0, yBot, W, yBot, kind !== 'uc-medicao');
@@ -1620,8 +1674,12 @@ function assemblyOf(record){
   // no rótulo e no sinótico de barramento duplo.
   if(isMultimedicao(record.config)){
     const ctx = recordUcContexts(out);
+    const trIdx = out.findIndex(c => baseTok(c.tok) === 'H');
+    const entIdx = out.findIndex(c => baseTok(c.tok) === 'K');
+    const mirMult = trIdx >= 0 && entIdx > trIdx; // entrada pela direita
     out.forEach((c, idx) => {
       c.uc = ctx[idx] || null;
+      c.mirMult = mirMult;
       if(c.uc && c.uc.pos === 0){
         const v = (c.tok.match(/\d+/) || [''])[0];
         const tokRt = (record.familia === 'SIMOSEC' ? '' : 'C') + 'R' + v + '(t)';
@@ -3505,7 +3563,8 @@ state.stageFam = 'HILGRID';
 function stageToken(fam, id, i){
   if(state.columns[i] === id) return tokenForColumn(fam, i);
   const tok = ROLE_TOKENS[fam][id];
-  const t = (id === 'protecao' && (state.tipo || '').startsWith('Simplificado')) ? tok.replace('L', 'R') : tok;
+  let t = (id === 'protecao' && (state.tipo || '').startsWith('Simplificado')) ? tok.replace('L', 'R') : tok;
+  if(id === 'protecao' && !pgGanhaT(i, fam)) t = t.replace('(t)', '');
   return fam === 'SIMOSEC' ? withVar(t, state.colVar[i] || '') : t;
 }
 function renderStage(){
@@ -4061,7 +4120,7 @@ const SEMI_JSON_FUNCOES = ROLES_BASE.map(r => r.id);
 function validarPrescricaoJSON(j){
   const erros = [];
   if(!j || typeof j !== 'object' || Array.isArray(j)) return ['O arquivo não é um objeto JSON válido de prescrição.'];
-  if(j.versao != null && !['v5', 'v6', 'v7', 'v8', '5', '6', '7', '8'].includes(String(j.versao).toLowerCase())) erros.push('Versão do JSON (' + j.versao + ') diferente da esperada (v5, v6, v7 ou v8).');
+  if(j.versao != null && !['v5', 'v6', 'v7', 'v8', 'v9', '5', '6', '7', '8', '9'].includes(String(j.versao).toLowerCase())) erros.push('Versão do JSON (' + j.versao + ') diferente da esperada (v5, v6, v7, v8 ou v9).');
   const p = j.premissas || {};
   if(typeof p !== 'object' || Array.isArray(p)) erros.push('premissas deve ser um objeto.');
   const nomMap = {'7.2':'7,2', '12':'12', '17.5':'17,5', '24':'24,0'};
@@ -4322,7 +4381,7 @@ Regras:
 - "confianca" por coluna: "alta", "media" ou "baixa".
 - Relés: um por coluna de disjunção/proteção, com fornecedor/modelo quando legível; senão, strings vazias. "funcoes_ansi": lista de códigos ANSI como strings (ex.: ["50","51"]) quando legível, senão [].
 - TPs e TCs: relação e potência/precisão quando legíveis; senão "a definir". Se não houver TP/TC de proteção no desenho, use listas vazias.
-- "versao": "v8". "origem": identifique o desenho quando legível (ex.: número do documento e obra), senão "unifilar anexado".
+- "versao": "v9". "origem": identifique o desenho quando legível (ex.: número do documento e obra), senão "unifilar anexado".
 - "observacoes": dúvidas da leitura e dados a confirmar, em português, uma frase por dúvida.
 Esquema:
 {"versao":"v6","origem":"...","premissas":{"tensao_nominal_kv":17.5,"tensao_operacao_kv":13.8,"frequencia_hz":60,"ik_ka":16,"tk_s":1,"potencia_transformador_kva":null,"pontos_medicao":2,"lado_entrada":"esquerda","instalacao":"abrigada"},"colunas":[{"funcao":"entrada","tag":"CS1.1","descricao":"Conexão concessionária","confianca":"alta","duvidas":""}],"acessorios":{"reles":[{"fornecedor":"","modelo":"","referencia":"","funcoes_ansi":[],"coluna":2}],"tps":[{"fornecedor":"","modelo":"","potencia":"","relacao":""}],"tcs":[{"fornecedor":"","modelo":"","precisao":"","relacao":""}]},"observacoes":"..."}`;
@@ -4586,7 +4645,7 @@ function renderSemi(){
       <div class="semi-sec">
         <p class="semi-sec-t">Importar prescrição JSON (lida no chat ou pelo Gemini)</p>
         <label class="auto-drop" id="semiImportDrop" style="padding:16px">
-          <b>Escolher arquivo .json</b><span>ou arraste o arquivo aqui</span><small>Esquema v5/v6/v7/v8: premissas, colunas, acessórios (reles/tps/tcs) e observacoes. Importar só pré-preenche — não aplica direto.</small>
+          <b>Escolher arquivo .json</b><span>ou arraste o arquivo aqui</span><small>Esquema v5/v6/v7/v8/v9: premissas, colunas, acessórios (reles/tps/tcs) e observacoes. Importar só pré-preenche — não aplica direto.</small>
           <input type="file" id="semiImportFile" accept="application/json,.json" style="display:none">
         </label>
         ${d.erroImport ? `<p class="semi-err" role="alert">⚠ ${escHtml(d.erroImport)}</p>` : ''}
@@ -4900,7 +4959,7 @@ function resumoComercialHTML(record){
   return `<div class="doc-wrap">
     <div class="doc-topbar">
       <div class="doc-brand"><b>Carmehil</b> <i>·</i> Configurador de Quadros MT — Resumo Comercial</div>
-      <span class="doc-tag">v8 · gerado da prescrição</span>
+      <span class="doc-tag">v9 · gerado da prescrição</span>
     </div>
     <div class="doc-grid">
       <div class="doc-col">
@@ -5104,7 +5163,7 @@ function bomHTML(record){
   return `<div class="doc-wrap">
     <div class="doc-topbar">
       <div class="doc-brand"><b>Carmehil</b> <i>·</i> Configurador de Quadros MT — Lista de Materiais · Orçamentos</div>
-      <span class="doc-tag">v8 · gerado da prescrição</span>
+      <span class="doc-tag">v9 · gerado da prescrição</span>
     </div>
     <div class="doc-grid">
       <div class="doc-col">
