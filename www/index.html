@@ -1894,7 +1894,8 @@ function mount3D(host, record){
     // com caixa BT, o relé sai do frontal da coluna L e fica só na caixa BT
     const _code = baseTok.replace(/\(t\)/i, '').trim().toUpperCase();
     if(img && record.familia === 'SIMOSEC' && (_code === 'L' || _code === 'L1') && caixaBtMm(record) > 0){
-      const cvs = document.createElement('canvas');
+      const cvs = document.createElement('canvas'); cvs.width = 116; cvs.height = 269;
+      const g0 = cvs.getContext('2d'); g0.fillStyle = '#d7d8d1'; g0.fillRect(0,0,116,269);
       tex = new THREE.CanvasTexture(cvs); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
       const im = new Image();
       im.onload = () => {
