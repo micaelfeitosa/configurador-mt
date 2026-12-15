@@ -1050,7 +1050,7 @@ const state = {
   orcamento:{precos:{}, prazos:{}}, // v4: preços/prazos digitados na lista de materiais; persistem com o rascunho (chaves estáveis: col-1, rele-1, tp-1, tc-1)
   acessList:{reles:[], tps:[], tcs:[]}, // v5: acessórios em lista (vários relés/TPs/TCs, com ids estáveis)
   semi:null, // v5: rascunho do painel semi-automático (premissas, colunas, acessórios; anexos ficam só na sessão)
-  aflr:'350', // v10: altura extra da AFLR (duto superior posterior): '350' | '550' mm
+  iac:'AFLR', caixaBT:'350', // v10: Proteção IAC ('AFL' parede | 'AFLR' livre, com duto posterior) e altura da caixa de baixa tensão ('350'|'550' mm, extra sobre a coluna)
   modo:null, // v5: 'manual' | 'semi' | null (nenhum modo escolhido ainda — mostra o seletor)
   novo:{familia:null, homologar:null},          // novo conjunto fora do catálogo (etapa 4)
   acess:{rele:{on:null,forn:'',modelo:'',ref:'',outro:false}, tp:{on:null,forn:'',modelo:'',outro:false,pot:'',rel:''}, tc:{on:null,forn:'',modelo:'',outro:false,prec:'',rel:''}}, // acessórios informados pelo usuário
@@ -1094,7 +1094,7 @@ function restoreState(){
     if(Array.isArray(salvo.colVar)) state.colVar = salvo.colVar.slice(0, state.columns.length);
     if(Array.isArray(salvo.colChoice)) state.colChoice = salvo.colChoice.slice(0, state.columns.length).map(v => v === 'seccionadora' ? 'seccionadora' : (v === 'disjuncao' ? 'disjuncao' : ''));
     if(salvo.colMirror && typeof salvo.colMirror === 'object') state.colMirror = salvo.colMirror;
-    ['tipo','tensaoNom','tensaoOp','ud','up','cabAc','cabDc','freq','ik','ike','ip','ipe','tk','tke','lado','inst','rede','aux','aflr'].forEach(k => {
+    ['tipo','tensaoNom','tensaoOp','ud','up','cabAc','cabDc','freq','ik','ike','ip','ipe','tk','tke','lado','inst','rede','aux','iac','caixaBT'].forEach(k => {
       if(typeof salvo[k] === 'string' || salvo[k] === null) state[k] = salvo[k];
     });
     if(typeof salvo.search === 'string') state.search = salvo.search;
@@ -1796,14 +1796,16 @@ function dimsOf(record){
   const cols = physCols(record).map(t => { const w = DIM_W[dimKey(record.familia, t)]; return {mm: w || DIM_L_PADRAO, est: !w}; });
   return {cols, total: cols.reduce((a, c) => a + c.mm, 0), est: cols.some(c => c.est)};
 }
-/* v10: AFLR — duto de alívio no topo posterior, altura EXTRA além da coluna
-   (350 ou 550 mm; fotos do T+L1 físico: 350 → 1750+350=2100 mm).
+/* v10: Proteção IAC (AFL = encostado na parede; AFLR = livre, com duto de
+   alívio posterior) e caixa de baixa tensão no topo, altura EXTRA além da
+   coluna: 350 ou 550 mm (fotos do T+L1 físico: 350 → 1750+350=2100 mm).
    Aplicado por ora à Simosec; Hilgrid/Carcub (2075 mm) aguardam confirmação. */
-const AFLR_OPCOES = [{key:'350',name:'350 mm',desc:'Altura extra da AFLR sobre o conjunto'},{key:'550',name:'550 mm',desc:'Altura extra da AFLR sobre o conjunto'}];
-function aflrMm(record){ return record && record.familia === 'SIMOSEC' ? (state.aflr === '550' ? 550 : 350) : 0; }
-function alturaTotalMm(record){ return famDim(record.familia).a + aflrMm(record); }
-function dimsTxt(record){ const d = dimsOf(record), af = aflrMm(record);
-  return `${d.total} × ${famDim(record.familia).p} × ${alturaTotalMm(record)} mm${af ? ' (coluna ' + famDim(record.familia).a + ' + AFLR ' + af + ')' : ''}${d.est ? ' *' : ''}`; }
+const IAC_OPCOES = [{key:'AFL',name:'AFL',desc:'IAC A FL — conjunto encostado na parede (frente e laterais)'},{key:'AFLR',name:'AFLR',desc:'IAC A FLR — conjunto livre, com duto de alívio posterior'}];
+const CAIXA_BT_OPCOES = [{key:'350',name:'350 mm',desc:'Altura da caixa de baixa tensão'},{key:'550',name:'550 mm',desc:'Altura da caixa de baixa tensão'}];
+function caixaBtMm(record){ return record && record.familia === 'SIMOSEC' ? (state.caixaBT === '550' ? 550 : 350) : 0; }
+function alturaTotalMm(record){ return famDim(record.familia).a + caixaBtMm(record); }
+function dimsTxt(record){ const d = dimsOf(record), bt = caixaBtMm(record);
+  return `${d.total} × ${famDim(record.familia).p} × ${alturaTotalMm(record)} mm${bt ? ' (coluna ' + famDim(record.familia).a + ' + caixa BT ' + bt + ' · IAC ' + (state.iac === 'AFL' ? 'AFL' : 'AFLR') + ')' : ''}${d.est ? ' *' : ''}`; }
 let _v3dStop = null;
 function mount3D(host, record){
   if(_v3dStop){ _v3dStop(); _v3dStop = null; }
@@ -1847,8 +1849,8 @@ function mount3D(host, record){
     dim([xx,.01,D/2+.18], [xx+w,.01,D/2+.18], (mmv || DIM_L_PADRAO) + ' mm' + (mmv ? '' : '*')); xx += w;
   });
   // v10: AFLR — duto contínuo no topo posterior (profundidade estimada das fotos: 350 mm), tela voltada ao canal
-  const AF = aflrMm(record)/1000, HT = H + AF;
-  if(AF > 0){
+  const AF = caixaBtMm(record)/1000, HT = H + AF;
+  if(AF > 0 && state.iac !== 'AFL'){
     const ductD = Math.min(.35, D*.4);
     const meshC = document.createElement('canvas'); meshC.width = 256; meshC.height = 128;
     const mx = meshC.getContext('2d'); mx.fillStyle = '#6d767f'; mx.fillRect(0,0,256,128);
@@ -1866,7 +1868,7 @@ function mount3D(host, record){
       if(jx < TW/2 - .001){ const jl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(
         [new THREE.Vector3(jx, H + AF + .001, -D/2), new THREE.Vector3(jx, H + AF + .001, -D/2 + ductD)]),
         new THREE.LineBasicMaterial({color:0x5a646e})); sc.add(jl); } });
-    dim([TW/2+.18,H,-D/2], [TW/2+.18,HT,-D/2], 'AFLR ' + aflrMm(record) + ' mm');
+    dim([TW/2+.18,H,-D/2], [TW/2+.18,HT,-D/2], 'Caixa BT ' + caixaBtMm(record) + ' mm');
   }
   dim([-TW/2,.01,D/2+.5], [TW/2,.01,D/2+.5], dm.total + ' mm (total)' + (dm.est ? '*' : ''));
   dim([-TW/2-.18,0,D/2], [-TW/2-.18,HT,D/2], alturaTotalMm(record) + ' mm');
@@ -2215,7 +2217,8 @@ const PREM_GROUPS = [
   {id:'lado', t:'Lado da entrada',     subs:[{k:'lado', o:LADOS}]},
   {id:'inst', t:'Instalação do cubículo', subs:[{k:'inst', o:INSTS}]},
   {id:'rede', t:'Fornecimento da concessionária', subs:[{k:'rede', o:REDES}]},
-  {id:'aflr', t:'AFLR — altura extra do duto superior', subs:[{k:'aflr', o:AFLR_OPCOES}]},
+  {id:'iac', t:'Proteção IAC', subs:[{k:'iac', o:IAC_OPCOES}]},
+  {id:'caixaBT', t:'Altura da caixa de baixa tensão', subs:[{k:'caixaBT', o:CAIXA_BT_OPCOES}]},
 ];
 /* Características do produto por família. As premissas já cadastradas (Etapa 1) correspondem à família Simosec; Hilgrid e Carcub
    compartilham a tabela abaixo, por classe de tensão máxima (kV). */
@@ -5091,7 +5094,7 @@ function bomMeta(record){
     familia: fam.label, modelo: record.modelo, codigo_enel: finalCode(record),
     configuracao: record.config,
     homologacao: (st ? st.label : 'Status não cadastrado') + (h.nota ? ' ' + h.nota : ''),
-    dimensoes_mm: {largura_total: d.total, profundidade: fd.p, altura: alturaTotalMm(record), altura_coluna: fd.a, aflr_mm: aflrMm(record)},
+    dimensoes_mm: {largura_total: d.total, profundidade: fd.p, altura: alturaTotalMm(record), altura_coluna: fd.a, caixa_bt_mm: caixaBtMm(record), protecao_iac: record.familia === 'SIMOSEC' ? (state.iac === 'AFL' ? 'AFL' : 'AFLR') : null},
     volume_m3: Math.round(bomVolumeM3(record) * 100) / 100,
     catalogo: DOC_CATALOGO
   };
